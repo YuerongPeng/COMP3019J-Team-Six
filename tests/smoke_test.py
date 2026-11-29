@@ -555,6 +555,46 @@ body = r.get_data(as_text=True)
 check("booking buttons are marked to submit once",
       "data-once" in body and "Absences" not in body, "")
 
+with app.app_context():
+    from app.booking import seconds_left
+    from app.models import Notification
+    sample = ClassSession.query.first()
+    start = datetime.now() + timedelta(minutes=50)
+    offered_class = ClassSession(
+        class_type_id=sample.class_type_id, instructor_id=sample.instructor_id,
+        room_id=sample.room_id, start=start, end=start + timedelta(hours=1), capacity=8)
+    closing_start = datetime.now() + timedelta(minutes=20)
+    closing = ClassSession(
+        class_type_id=sample.class_type_id, instructor_id=sample.instructor_id,
+        room_id=sample.room_id, start=closing_start,
+        end=closing_start + timedelta(hours=1), capacity=1)
+    db.session.add_all([offered_class, closing])
+    db.session.flush()
+    mei = User.query.filter_by(email="mei@example.com").first()
+    card = [m for m in mei.memberships if m.status == "active"][0]
+    offer = Booking(user_id=mei.id, class_session_id=offered_class.id,
+                    membership_id=card.id, status="Offered", offered_at=datetime.utcnow())
+    db.session.add(offer)
+    db.session.add(Booking(user_id=mei.id, class_session_id=closing.id,
+                           membership_id=card.id, status="Waiting",
+                           booked_at=datetime.utcnow()))
+    db.session.commit()
+    left = seconds_left(offer)
+    check("an offer ends when the waitlist closes", 19 * 60 <= left <= 20 * 60, str(left))
+    closing_id = closing.id
+
+r = client.post("/classes/%d/wait" % closing_id, follow_redirects=True)
+check("waitlist refuses a new join in the last 30 minutes",
+      "closes 30 minutes" in r.get_data(as_text=True).lower(),
+      r.get_data(as_text=True)[:180])
+client.get("/my-bookings")
+r = client.get("/notifications")
+check("a waiting member is told they did not get a place",
+      "did not get a place" in r.get_data(as_text=True), "")
+with app.app_context():
+    still = Booking.query.filter_by(class_session_id=closing_id, status="Waiting").count()
+    check("the closed waitlist has nobody still waiting", still == 0, str(still))
+
 # ---------------------------------------------------------------------- report
 failed = [x for x in results if not x[1]]
 for name, ok, detail in results:

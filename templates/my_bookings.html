@@ -22,7 +22,7 @@
       <td>
         {% if ranks.get(b.id) %}
         Waiting {{ ranks[b.id].position }} of {{ ranks[b.id].total }}
-        <div class="hint">Offered from position 1 downward. Each person has 30 minutes to confirm. Nothing is booked until they do.</div>
+        <div class="hint">Offered from position 1 downward. Each person has 30 minutes to confirm. The queue closes 30 minutes before the start. Nothing is booked until they confirm.</div>
         {% else %}
         {{ b.status }}
         {% endif %}

@@ -58,6 +58,8 @@ SLOT_CHOICES = (
 
 @bp.get("/timetable")
 def timetable():
+    from .booking import cleanup_expired
+    cleanup_expired()
     now = datetime.now()
     types = ClassType.query.order_by(ClassType.name).all()
     instructors = Instructor.query.order_by(Instructor.name).all()
@@ -230,6 +232,8 @@ def _timetable_type(raw, types):
 
 @bp.get("/classes/<int:session_id>")
 def class_detail(session_id):
+    from .booking import cleanup_expired
+    cleanup_expired()
     class_row = db.get_or_404(ClassSession, session_id)
     from .booking import waitlist_view
     block = None
