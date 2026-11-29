@@ -10,7 +10,7 @@ HERE = os.path.abspath(os.path.dirname(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
-from datetime import timedelta  # noqa: E402
+from datetime import date, datetime, timedelta  # noqa: E402
 
 from app import create_app, db  # noqa: E402
 from app.models import ClassChangeProposal, ClassSession  # noqa: E402
@@ -39,9 +39,13 @@ def check(name, ok, detail=""):
 with app.app_context():
     db.create_all()
     seed()
-    # session 1: yoga, day +1 18:00;  session 3: pilates, day +2 09:00
-    yoga = ClassSession.query.filter_by(class_type_id=1).order_by(ClassSession.start).first()
-    pilates = ClassSession.query.filter_by(class_type_id=3).first()
+    # The original Monday 18:00 Yoga and Tuesday 09:00 Pilates.
+    monday = date.today() + timedelta(days=1)
+    tuesday = date.today() + timedelta(days=2)
+    yoga = ClassSession.query.filter_by(
+        start=datetime(monday.year, monday.month, monday.day, 18, 0)).one()
+    pilates = ClassSession.query.filter_by(
+        start=datetime(tuesday.year, tuesday.month, tuesday.day, 9, 0)).one()
     yoga_id, pilates_id = yoga.id, pilates.id
     pilates_start = pilates.start
 

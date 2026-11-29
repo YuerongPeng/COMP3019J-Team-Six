@@ -20,6 +20,11 @@ def soon(days, hour):
     return datetime(day.year, day.month, day.day, hour, 0)
 
 
+def from_now(minutes):
+    """A class start measured from the moment the database is seeded."""
+    return (datetime.now() + timedelta(minutes=minutes)).replace(second=0, microsecond=0)
+
+
 def seed():
     """Populate the database. Safe to call once per database."""
     if User.query.first() is not None:
@@ -98,24 +103,83 @@ def seed():
         ClassSession(class_type_id=strength.id, instructor_id=rob.id, room_id=hall.id,
                      start=soon(2, 18), end=soon(2, 19), capacity=8),
         ClassSession(class_type_id=yoga.id, instructor_id=quinn.id, room_id=studio2.id,
-                     start=soon(3, 18), end=soon(3, 19), capacity=14),
+                     start=soon(3, 18), end=soon(3, 19), capacity=2),
         ClassSession(class_type_id=spin.id, instructor_id=quinn.id, room_id=studio1.id,
                      start=soon(3, 20), end=soon(3, 21), capacity=20),
     ]
     db.session.add_all(sessions)
     db.session.flush()
 
-    # one class at 13 of 14, so the two-request demonstration has a target
-    near_full = sessions[4]
     mei_card = Membership.query.filter_by(user_id=mei.id).first()
     alex_card = Membership.query.filter_by(user_id=alex.id).first()
-    for _ in range(13):
-        db.session.add(Booking(user_id=mei.id, class_session_id=near_full.id,
-                               membership_id=mei_card.id, status="Booked"))
+
+    def add_member(name, email, plan, days, credits):
+        user = User(name=name, email=email, role="member",
+                    password_hash=generate_password_hash("password"))
+        db.session.add(user)
+        db.session.flush()
+        card = Membership(user_id=user.id, plan_id=plan.id, start=date.today(),
+                          end=date.today() + timedelta(days=days),
+                          credits_remaining=credits)
+        db.session.add(card)
+        db.session.flush()
+        return user, card
+
+    unlimited, ten_visit, _trial, off_peak = plans
+    jordan, jordan_card = add_member("Jordan Hale", "jordan@example.com", unlimited, 30, None)
+    rae, rae_card = add_member("Rae Cole", "rae@example.com", unlimited, 30, None)
+    owen, owen_card = add_member("Owen Blake", "owen@example.com", unlimited, 30, None)
+    noa, noa_card = add_member("Noa Berg", "noa@example.com", unlimited, 30, None)
+    samira, samira_card = add_member("Samira Shah", "samira@example.com", unlimited, 30, None)
+    eli, eli_card = add_member("Eli Walsh", "eli@example.com", unlimited, 30, None)
+    add_member("Chris Adeyemi", "chris@example.com", off_peak, 30, None)
+    add_member("Pat Nguyen", "pat@example.com", ten_visit, 90, 0)
+
+    # One real seat left, so the last-place booking can be demonstrated.
+    one_left = ClassSession(class_type_id=spin.id, instructor_id=quinn.id, room_id=studio1.id,
+                            start=soon(2, 12), end=soon(2, 13), capacity=3)
+    # Overlaps Alex's Monday 18:00 Yoga, so his button says Time clash.
+    clash = ClassSession(class_type_id=strength.id, instructor_id=rob.id, room_id=hall.id,
+                         start=soon(1, 18).replace(minute=30),
+                         end=soon(1, 19).replace(minute=30), capacity=8)
+    # Alex's monthly card ends in 30 days, so this button says Plan expired.
+    too_late = ClassSession(class_type_id=spin.id, instructor_id=quinn.id, room_id=studio1.id,
+                            start=soon(31, 10), end=soon(31, 11), capacity=20)
+    # Both starts are inside two hours only when the database was just seeded.
+    blocked = ClassSession(class_type_id=yoga.id, instructor_id=maya.id, room_id=studio2.id,
+                           start=from_now(55), end=from_now(85), capacity=10)
+    moved = ClassSession(class_type_id=pilates.id, instructor_id=maya.id, room_id=studio2.id,
+                         start=from_now(95), end=from_now(125), capacity=10)
+    past = ClassSession(class_type_id=yoga.id, instructor_id=maya.id, room_id=studio2.id,
+                        start=soon(-1, 18), end=soon(-1, 19), capacity=14)
+    db.session.add_all([one_left, clash, too_late, blocked, moved, past])
+    db.session.flush()
+
     db.session.add(Booking(user_id=alex.id, class_session_id=sessions[0].id,
                            membership_id=alex_card.id, status="Booked"))
     db.session.add(Booking(user_id=mei.id, class_session_id=sessions[5].id,
                            membership_id=mei_card.id, status="Cancelled", active=False))
+    db.session.add(Booking(user_id=mei.id, class_session_id=one_left.id,
+                           membership_id=mei_card.id, status="Booked"))
+    db.session.add(Booking(user_id=jordan.id, class_session_id=one_left.id,
+                           membership_id=jordan_card.id, status="Booked"))
+    full = sessions[4]
+    db.session.add(Booking(user_id=rae.id, class_session_id=full.id,
+                           membership_id=rae_card.id, status="Booked"))
+    db.session.add(Booking(user_id=owen.id, class_session_id=full.id,
+                           membership_id=owen_card.id, status="Booked"))
+    queued_at = datetime.utcnow() - timedelta(minutes=30)
+    for index, (person, card) in enumerate(((noa, noa_card), (samira, samira_card), (eli, eli_card))):
+        db.session.add(Booking(user_id=person.id, class_session_id=full.id,
+                               membership_id=card.id, status="Waiting",
+                               booked_at=queued_at + timedelta(minutes=index)))
+    db.session.add(Booking(user_id=alex.id, class_session_id=blocked.id,
+                           membership_id=alex_card.id, status="Booked"))
+    db.session.add(Booking(user_id=alex.id, class_session_id=moved.id,
+                           membership_id=alex_card.id, status="Booked",
+                           late_change_cancel=True))
+    db.session.add(Booking(user_id=alex.id, class_session_id=past.id,
+                           membership_id=alex_card.id, status="Attended"))
 
     db.session.commit()
     return 15

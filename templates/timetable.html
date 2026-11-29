@@ -58,21 +58,29 @@
     <strong>Week of {{ week_label }}</strong>
     <a class="btn ghost" href="{{ next_url }}">Next week</a>
   </div>
-  {% for day in days %}
-  <h2 class="day-label">{{ day.label }}</h2>
-  <table>
+  <table class="week">
+    <colgroup>
+      <col class="when">
+      <col class="class">
+      <col class="who">
+      <col class="room">
+      <col class="places">
+      <col class="action">
+    </colgroup>
     <thead>
       <tr><th>When</th><th>Class</th><th>Instructor</th><th>Room</th><th>Places</th><th></th></tr>
     </thead>
     <tbody>
-    {% for s in day.sessions %}
+    {% for day in days %}
+      <tr class="day-row"><th colspan="6">{{ day.label }}</th></tr>
+      {% for s in day.sessions %}
       <tr>
         <td>{{ s.start.strftime("%a %d %b, %H:%M") }}</td>
         <td><a href="{{ url_for('access.class_detail', session_id=s.id) }}">{{ s.class_type.name }}</a></td>
         <td>{{ s.instructor.name }}</td>
         <td>{{ s.room.name }}</td>
         <td><span class="chip{{ ' full' if s.places_left == 0 }}">{{ s.places_left }} / {{ s.capacity }}</span></td>
-        <td>
+        <td class="action">
           {% if current_user.is_authenticated and current_user.role == 'member' %}
             {% with block=blocks.get(s.id), session_id=s.id %}
             {% include "_book_control.html" %}
@@ -82,11 +90,11 @@
           {% endif %}
         </td>
       </tr>
+      {% endfor %}
+    {% else %}
+      <tr><td colspan="6" class="hint">No classes in this week.</td></tr>
     {% endfor %}
     </tbody>
   </table>
-  {% else %}
-  <p class="hint">No classes in this week.</p>
-  {% endfor %}
 </div>
 {% endblock %}

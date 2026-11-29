@@ -13,7 +13,7 @@ HERE = os.path.abspath(os.path.dirname(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
-from datetime import datetime, timedelta  # noqa: E402
+from datetime import date, datetime, timedelta  # noqa: E402
 
 from app import create_app, db  # noqa: E402
 from app.models import (Booking, ClassChangeProposal, ClassSession, Membership,
@@ -86,7 +86,7 @@ check("timetable 200", r.status_code == 200 and "Yoga" in r.get_data(as_text=Tru
       str(r.status_code))
 
 with app.app_context():
-    target = [s for s in ClassSession.query.all() if s.booked_count == 13][0]
+    target = [s for s in ClassSession.query.all() if s.places_left == 1][0]
     target_id = target.id
     target_start = target.start
     check("near-full class has 1 place", target.places_left == 1, "places=%d" % target.places_left)
@@ -152,8 +152,9 @@ check("capacity below booked refused", "below the" in r.get_data(as_text=True).l
 
 # moving a class onto a time a booked member already occupies must be refused
 with app.app_context():
-    yoga = [s for s in ClassSession.query.all() if s.class_type_id == 1 and s.id != target_id]
-    move_id = yoga[0].id
+    monday = date.today() + timedelta(days=1)
+    move_id = ClassSession.query.filter_by(
+        start=datetime(monday.year, monday.month, monday.day, 18, 0)).one().id
 clash_start = target_start
 clash_end = target_start + timedelta(hours=1)
 r = client.post("/admin/classes/%d/edit" % move_id,

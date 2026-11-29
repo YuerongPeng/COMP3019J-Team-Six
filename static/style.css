@@ -159,7 +159,25 @@ h2 { font-size: 20px; margin: 36px 0 8px; }
   padding: 16px 8px 0;
 }
 .week-nav strong { font-size: 15px; }
-.day-label { margin: 22px 8px 0; font-size: 16px; }
+table.week { table-layout: fixed; }
+table.week col.when { width: 22%; }
+table.week col.class { width: 14%; }
+table.week col.who { width: 16%; }
+table.week col.room { width: 14%; }
+table.week col.places { width: 12%; }
+table.week col.action { width: 22%; }
+table.week .day-row th {
+  padding-top: 22px;
+  font-size: 16px;
+  letter-spacing: -0.03em;
+  text-transform: none;
+  color: var(--ink);
+}
+table.week td.action { text-align: right; white-space: nowrap; }
+table.week td.action form { display: inline; }
+table.week td.action form button,
+table.week td.action button.blocked { min-width: 148px; }
+table.week .chip { min-width: 58px; text-align: center; box-sizing: border-box; }
 .rules { margin: 8px 0 16px; padding-left: 18px; }
 .rules li { margin: 6px 0; }
 
