@@ -48,7 +48,7 @@ def active_card(user_id, locking=False):
 
 @bp.get("/register")
 def register_form():
-    return render_template("register.html")
+    return render_template("register.html", name="", email="")
 
 
 @bp.post("/register")
@@ -60,16 +60,16 @@ def register():
 
     if not name or not email or not password:
         flash("Please fill in your name, email and password.")
-        return render_template("register.html"), 200
+        return render_template("register.html", name=name, email=email), 200
     if password != confirm:
         flash("The two passwords do not match.")
-        return render_template("register.html"), 200
+        return render_template("register.html", name=name, email=email), 200
     if len(password) < 6:
         flash("The password must be at least 6 characters.")
-        return render_template("register.html"), 200
+        return render_template("register.html", name=name, email=email), 200
     if User.query.filter_by(email=email).first() is not None:
         flash("That email is already registered.")
-        return render_template("register.html"), 200
+        return render_template("register.html", name=name, email=email), 200
 
     user = User(name=name, email=email, role="member",
                 password_hash=generate_password_hash(password))
@@ -79,7 +79,7 @@ def register():
     except IntegrityError:
         db.session.rollback()
         flash("That email is already registered.")
-        return render_template("register.html"), 200
+        return render_template("register.html", name=name, email=email), 200
     login_user(user)
     flash("Account created and you are signed in. Choose a plan on the Plans page to get started.")
     return redirect(url_for("access.timetable"), code=303)
