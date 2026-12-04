@@ -5,17 +5,22 @@
 
 <h2>Instructor availability</h2>
 <table>
-  <thead><tr><th>Class</th><th>When</th><th>Room</th><th>Instructor</th><th>Reason</th></tr></thead>
+  <thead><tr><th>Class</th><th>When</th><th>Room</th><th>Instructor</th><th>Reason</th><th></th></tr></thead>
   <tbody>
-  {% for r in absences %}
+    {% for r in absences %}
     <tr>
       <td><a href="{{ url_for('scheduling.class_edit', session_id=r.class_session_id) }}">{{ r.session.class_type.name }}</a></td>
       <td>{{ r.session.start.strftime("%a %d %b, %H:%M") }}</td>
       <td>{{ r.session.room.name }}</td>
       <td>{{ r.instructor.name }}</td>
       <td>{{ r.reason or "Not provided" }}</td>
+      <td class="actions">
+        <form method="post" action="{{ url_for('scheduling.dismiss_absence', absence_id=r.id) }}" class="inline-form">
+          <button class="secondary">Keep as scheduled</button>
+        </form>
+      </td>
     </tr>
-  {% else %}<tr><td colspan="5" class="hint">No pending availability requests.</td></tr>{% endfor %}
+  {% else %}<tr><td colspan="6" class="hint">No pending availability requests.</td></tr>{% endfor %}
   </tbody>
 </table>
 

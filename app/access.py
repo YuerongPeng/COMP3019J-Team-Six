@@ -308,7 +308,7 @@ def my_bookings():
 @bp.get("/notifications")
 @login_required
 def notifications():
-    if current_user.role not in ("member", "staff"):
+    if current_user.role not in ("member", "staff", "instructor"):
         abort(403)
     rows = (Notification.query
             .filter_by(user_id=current_user.id)
@@ -320,7 +320,7 @@ def notifications():
 @bp.post("/notifications/<int:notification_id>/read")
 @login_required
 def mark_notification_read(notification_id):
-    if current_user.role not in ("member", "staff"):
+    if current_user.role not in ("member", "staff", "instructor"):
         abort(403)
     row = db.get_or_404(Notification, notification_id)
     if row.user_id != current_user.id:
@@ -333,7 +333,7 @@ def mark_notification_read(notification_id):
 @bp.post("/notifications/read-all")
 @login_required
 def mark_all_notifications_read():
-    if current_user.role not in ("member", "staff"):
+    if current_user.role not in ("member", "staff", "instructor"):
         abort(403)
     Notification.query.filter_by(user_id=current_user.id, read=False).update(
         {"read": True}, synchronize_session=False)

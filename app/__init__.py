@@ -189,7 +189,7 @@ def create_app(config_object="config.Config"):
         from .models import Notification
         unread = 0
         if (current_user.is_authenticated
-                and getattr(current_user, "role", None) in ("member", "staff")):
+                and getattr(current_user, "role", None) in ("member", "staff", "instructor")):
             unread = (Notification.query
                       .filter_by(user_id=current_user.id, read=False)
                       .count())
