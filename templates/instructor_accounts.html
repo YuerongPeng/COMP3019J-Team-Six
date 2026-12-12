@@ -1,18 +1,21 @@
 {% extends "base.html" %}
 {% block title %}Instructor accounts{% endblock %}
 {% block content %}
-<h1>Instructor accounts</h1>
-<table>
+<header class="page-heading"><div><span class="eyebrow">TEAM ACCESS</span><h1>Instructor accounts</h1><p>Add instructors and connect each person to one secure login.</p></div><span class="section-count">{{ instructors|length }} instructors</span></header>
+<div class="admin-columns">
+<section class="admin-list-panel"><div class="section-heading"><div><span class="eyebrow">INSTRUCTOR DIRECTORY</span><h2>Teaching team</h2></div></div>
+<div class="table-scroll"><table>
   <thead><tr><th>Instructor</th><th>Login</th><th>Status</th></tr></thead>
   <tbody>
   {% for i in instructors %}
     <tr><td>{{ i.name }}</td><td>{{ i.user.email if i.user else "-" }}</td><td>{{ "Linked" if i.user else "Not linked" }}</td></tr>
   {% endfor %}
   </tbody>
-</table>
+</table></div>
+</section>
 
-<h2>Add a new instructor</h2>
-<form method="post" class="narrow">
+<aside class="admin-form-panel"><div class="admin-panel-intro"><span class="admin-panel-icon" aria-hidden="true">＋</span><span class="eyebrow">SET UP ACCESS</span><h2>Add instructor</h2><p>Create the instructor profile first, then link it to a login account.</p></div>
+<form method="post" class="admin-form">
   <input type="hidden" name="action" value="add_instructor">
   <label for="instructor_name">Instructor name</label>
   <input id="instructor_name" name="instructor_name" type="text" required>
@@ -20,11 +23,11 @@
   <input id="profile" name="profile" type="text">
   <button>Add instructor</button>
 </form>
-<p class="hint">New instructors start "Not linked". Use the form below to create their login and activate them.</p>
+<p class="hint admin-hint">New instructors start as not linked. Finish setup with the account form below.</p>
 
-<h2>Create and link an instructor login</h2>
+<div class="form-divider"></div><h3 class="admin-subheading">Create and link a login</h3>
 {% if instructors|selectattr("user_id", "none")|list %}
-<form method="post" class="narrow">
+<form method="post" class="admin-form">
   <input type="hidden" name="action" value="link_account">
   <label for="instructor_id">Instructor</label>
   <select id="instructor_id" name="instructor_id" required>
@@ -39,6 +42,7 @@
   <button>Create and link account</button>
 </form>
 {% else %}
-<p class="hint">All instructors currently have a linked login.</p>
+<div class="linked-state"><span aria-hidden="true">✓</span><p>All instructors currently have a linked login.</p></div>
 {% endif %}
+</aside></div>
 {% endblock %}
