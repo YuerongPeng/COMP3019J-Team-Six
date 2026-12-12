@@ -13,7 +13,7 @@ HERE = os.path.abspath(os.path.dirname(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
-from datetime import datetime, timedelta  # noqa: E402
+from datetime import date, datetime, timedelta  # noqa: E402
 
 from app import create_app, db  # noqa: E402
 from app.models import (Booking, ClassChangeProposal, ClassSession, Membership,
@@ -86,7 +86,7 @@ check("timetable 200", r.status_code == 200 and "Yoga" in r.get_data(as_text=Tru
       str(r.status_code))
 
 with app.app_context():
-    target = [s for s in ClassSession.query.all() if s.booked_count == 13][0]
+    target = [s for s in ClassSession.query.all() if s.places_left == 1][0]
     target_id = target.id
     target_start = target.start
     check("near-full class has 1 place", target.places_left == 1, "places=%d" % target.places_left)
@@ -152,8 +152,9 @@ check("capacity below booked refused", "below the" in r.get_data(as_text=True).l
 
 # moving a class onto a time a booked member already occupies must be refused
 with app.app_context():
-    yoga = [s for s in ClassSession.query.all() if s.class_type_id == 1 and s.id != target_id]
-    move_id = yoga[0].id
+    monday = date.today() + timedelta(days=1)
+    move_id = ClassSession.query.filter_by(
+        start=datetime(monday.year, monday.month, monday.day, 18, 0)).one().id
 clash_start = target_start
 clash_end = target_start + timedelta(hours=1)
 r = client.post("/admin/classes/%d/edit" % move_id,
@@ -501,6 +502,98 @@ with app.app_context():
     check("rejoin uses the same clock as the rest of the queue",
           before_utc <= rejoined.booked_at <= datetime.utcnow() + timedelta(seconds=2),
           str(rejoined.booked_at))
+
+# ------------------------------------------------ week, queue
+with app.app_context():
+    from app.models import ClassType, Instructor
+    pilates = (ClassSession.query
+               .join(ClassType, ClassSession.class_type_id == ClassType.id)
+               .filter(ClassType.name == "Pilates")
+               .first())
+    strength = (ClassSession.query
+                .join(ClassType, ClassSession.class_type_id == ClassType.id)
+                .filter(ClassType.name == "Strength")
+                .first())
+    week = (pilates.start - timedelta(days=pilates.start.weekday())).strftime("%Y-%m-%d")
+    rob_id = Instructor.query.filter_by(name="Rob Diaz").first().id
+    sample = ClassSession.query.first()
+    start = datetime.now() + timedelta(days=20)
+    queued = ClassSession(class_type_id=sample.class_type_id, instructor_id=sample.instructor_id,
+                          room_id=sample.room_id, start=start, end=start + timedelta(hours=1),
+                          capacity=8)
+    db.session.add(queued)
+    db.session.flush()
+    mei = User.query.filter_by(email="mei@example.com").first()
+    card = [m for m in mei.memberships if m.status == "active"][0]
+    db.session.add(Booking(user_id=mei.id, class_session_id=queued.id, membership_id=card.id,
+                           status="Waiting", booked_at=datetime.utcnow()))
+    db.session.commit()
+    queued_id = queued.id
+    pilates_id = pilates.id
+
+r = client.get("/timetable?week=%s&slot=morning" % week)
+body = r.get_data(as_text=True)
+check("morning filter keeps the morning class",
+      ">Pilates</a>" in body and ">Strength</a>" not in body, body[:180])
+r = client.get("/timetable?week=%s&instructor=%d" % (week, rob_id))
+body = r.get_data(as_text=True)
+check("instructor filter keeps that instructor",
+      ">Strength</a>" in body and ">Pilates</a>" not in body, body[:180])
+r = client.get("/classes/%d" % pilates_id)
+body = r.get_data(as_text=True)
+check("class page shows the introduction and the rules",
+      "control and posture" in body and "Yoga and mobility" in body
+      and "two hours" in body and "30 minutes" in body, body[:220])
+r = client.get("/classes/%d" % queued_id)
+check("waitlist order marks this member", "You are here" in r.get_data(as_text=True), "")
+r = client.get("/my-bookings")
+check("waitlist rank is on my bookings", "1 of 1" in r.get_data(as_text=True), "")
+r = client.get("/absences")
+check("absences page is gone", r.status_code == 404, str(r.status_code))
+r = client.get("/timetable")
+body = r.get_data(as_text=True)
+check("booking buttons are marked to submit once",
+      "data-once" in body and "Absences" not in body, "")
+
+with app.app_context():
+    from app.booking import seconds_left
+    from app.models import Notification
+    sample = ClassSession.query.first()
+    start = datetime.now() + timedelta(minutes=50)
+    offered_class = ClassSession(
+        class_type_id=sample.class_type_id, instructor_id=sample.instructor_id,
+        room_id=sample.room_id, start=start, end=start + timedelta(hours=1), capacity=8)
+    closing_start = datetime.now() + timedelta(minutes=20)
+    closing = ClassSession(
+        class_type_id=sample.class_type_id, instructor_id=sample.instructor_id,
+        room_id=sample.room_id, start=closing_start,
+        end=closing_start + timedelta(hours=1), capacity=1)
+    db.session.add_all([offered_class, closing])
+    db.session.flush()
+    mei = User.query.filter_by(email="mei@example.com").first()
+    card = [m for m in mei.memberships if m.status == "active"][0]
+    offer = Booking(user_id=mei.id, class_session_id=offered_class.id,
+                    membership_id=card.id, status="Offered", offered_at=datetime.utcnow())
+    db.session.add(offer)
+    db.session.add(Booking(user_id=mei.id, class_session_id=closing.id,
+                           membership_id=card.id, status="Waiting",
+                           booked_at=datetime.utcnow()))
+    db.session.commit()
+    left = seconds_left(offer)
+    check("an offer ends when the waitlist closes", 19 * 60 <= left <= 20 * 60, str(left))
+    closing_id = closing.id
+
+r = client.post("/classes/%d/wait" % closing_id, follow_redirects=True)
+check("waitlist refuses a new join in the last 30 minutes",
+      "closes 30 minutes" in r.get_data(as_text=True).lower(),
+      r.get_data(as_text=True)[:180])
+client.get("/my-bookings")
+r = client.get("/notifications")
+check("a waiting member is told they did not get a place",
+      "did not get a place" in r.get_data(as_text=True), "")
+with app.app_context():
+    still = Booking.query.filter_by(class_session_id=closing_id, status="Waiting").count()
+    check("the closed waitlist has nobody still waiting", still == 0, str(still))
 
 # ---------------------------------------------------------------------- report
 failed = [x for x in results if not x[1]]

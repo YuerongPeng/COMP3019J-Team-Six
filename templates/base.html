@@ -28,6 +28,7 @@
         </a>
       {% elif current_user.role == 'instructor' %}
         <a href="{{ url_for('scheduling.my_classes') }}">My classes</a>
+        <a href="{{ url_for('access.notifications') }}">Notifications{% if unread_notifications %}<span class="badge">{{ unread_notifications }}</span>{% endif %}</a>
       {% elif current_user.role != 'instructor' %}
         <a href="{{ url_for('access.my_bookings') }}">My bookings</a>
         <a class="notification-bell" href="{{ url_for('access.notifications') }}" aria-label="Notifications{% if unread_notifications %}, {{ unread_notifications }} unread{% endif %}" title="Notifications{% if unread_notifications %} ({{ unread_notifications }} unread){% endif %}">
@@ -52,6 +53,25 @@
 </main>
 <footer class="foot"><span class="footer-mark" aria-hidden="true">N</span><span>Northbank Fitness Centre</span><span class="footer-divider">·</span><span>Team Six</span></footer>
 <script src="{{ url_for('static', filename='reveal.js') }}"></script>
+<script>
+document.querySelectorAll("form[data-once]").forEach(function (form) {
+  form.addEventListener("submit", function (event) {
+    if (form.dataset.locked === "1" || document.body.dataset.actionLocked === "1") {
+      event.preventDefault();
+      return;
+    }
+    document.body.dataset.actionLocked = "1";
+    form.dataset.locked = "1";
+    window.setTimeout(function () {
+      document.querySelectorAll("form[data-once] button").forEach(function (button) {
+        if ((button.getAttribute("type") || "submit") !== "button") {
+          button.disabled = true;
+        }
+      });
+    }, 0);
+  });
+});
+</script>
 <script>
 document.querySelectorAll(".count").forEach(function (node) {
   var left = parseInt(node.getAttribute("data-seconds"), 10) || 0;

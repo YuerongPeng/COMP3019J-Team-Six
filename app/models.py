@@ -126,7 +126,11 @@ class ClassChangeProposal(db.Model):
 
 
 class InstructorAbsenceRequest(db.Model):
-    """An instructor's request for staff to arrange cover for one class."""
+    """An instructor's request for staff to arrange cover for one class.
+
+    Pending until staff keeps the original class (Dismissed) or a schedule
+    change for this class is accepted (Resolved).
+    """
     id = db.Column(db.Integer, primary_key=True)
     class_session_id = db.Column(db.Integer, db.ForeignKey("class_session.id"), nullable=False, index=True)
     instructor_id = db.Column(db.Integer, db.ForeignKey("instructor.id"), nullable=False)
@@ -161,6 +165,7 @@ class ClassType(db.Model):
     name = db.Column(db.String(40), nullable=False)
     required_equipment = db.Column(db.String(120))
     duration_min = db.Column(db.Integer, nullable=False, default=60)
+    description = db.Column(db.Text)
 
 
 class ClassSession(db.Model):

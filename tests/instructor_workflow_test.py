@@ -8,8 +8,8 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
 from app import create_app, db  # noqa: E402
-from app.models import (ClassChangeProposal, ClassSession, Instructor,
-                        InstructorAbsenceRequest, Room, User)  # noqa: E402
+from app.models import (ClassChangeProposal, ClassSession, Instructor,  # noqa: E402
+                        InstructorAbsenceRequest, Notification, Room, User)
 from app.seed import seed  # noqa: E402
 from sqlalchemy.exc import IntegrityError  # noqa: E402
 
@@ -82,8 +82,14 @@ r = client.post("/classes/%d/cannot-teach" % absence_id)
 check("instructor can request cover", r.status_code == 303)
 with app.app_context():
     absence = InstructorAbsenceRequest.query.filter_by(class_session_id=absence_id).first()
+    absence_request_id = absence.id if absence else None
+    covered = db.session.get(ClassSession, absence_id)
+    covered_instructor = covered.instructor.name
+    covered_start = covered.start
+    covered_room_id = covered.room_id
+    covered_bookings = sorted((b.id, b.status) for b in covered.bookings)
     check("cover request does not alter the class", absence is not None and
-          db.session.get(ClassSession, absence_id).instructor.name == "Maya Lin")
+          covered_instructor == "Maya Lin")
 client.post("/logout")
 
 r = client.post("/login", data={"email": "staff@example.com", "password": "password"})
@@ -96,7 +102,26 @@ with app.app_context():
     linked = Instructor.query.get(unlinked_id)
     check("linked login has instructor role", linked.user.role == "instructor")
 r = client.get("/admin/change-requests")
-check("staff sees cover requests", r.status_code == 200 and "Maya Lin" in r.get_data(as_text=True))
+check("staff sees cover requests", r.status_code == 200 and "Maya Lin" in r.get_data(as_text=True)
+      and "Keep as scheduled" in r.get_data(as_text=True))
+r = client.post("/admin/absences/%d/dismiss" % absence_request_id)
+check("staff can keep the class as scheduled", r.status_code == 303)
+with app.app_context():
+    absence = db.session.get(InstructorAbsenceRequest, absence_request_id)
+    covered = db.session.get(ClassSession, absence_id)
+    bookings_now = sorted((b.id, b.status) for b in covered.bookings)
+    note = Notification.query.filter_by(user_id=maya_user_id).first()
+    others = Notification.query.filter(Notification.user_id != maya_user_id).count()
+    check("keeping the class does not change it or its bookings",
+          absence.status == "Dismissed" and absence.resolved_at is not None
+          and covered.instructor.name == covered_instructor
+          and covered.start == covered_start and covered.room_id == covered_room_id
+          and bookings_now == covered_bookings)
+    check("the instructor is told the class stays with them",
+          note is not None and "stays with you" in note.message and others == 0)
+r = client.get("/admin/change-requests")
+check("a kept class leaves the pending list",
+      "Keep as scheduled" not in r.get_data(as_text=True))
 with app.app_context():
     row = db.session.get(ClassSession, session_id)
     payload = {
@@ -126,9 +151,20 @@ client.post("/logout")
 client.post("/login", data={"email": "alex@example.com", "password": "password"})
 r = client.get("/instructor/classes")
 check("member cannot open instructor schedule", r.status_code == 403)
+r = client.post("/admin/absences/%d/dismiss" % absence_request_id)
+check("member cannot dismiss a cover request", r.status_code == 403)
 client.post("/logout")
 
 client.post("/login", data={"email": "maya@example.com", "password": "password"})
+r = client.get("/notifications")
+check("instructor can read the kept-arrangement notice",
+      r.status_code == 200 and "stays with you" in r.get_data(as_text=True))
+r = client.post("/classes/%d/cannot-teach" % absence_id)
+check("instructor can request cover again", r.status_code == 303)
+with app.app_context():
+    again = InstructorAbsenceRequest.query.filter_by(
+        class_session_id=absence_id, status="Pending").count()
+    check("a second cover request is waiting", again == 1)
 r = client.post("/instructor/proposals/%d/accept" % proposal_id)
 check("assigned instructor can accept proposal", r.status_code == 303)
 with app.app_context():

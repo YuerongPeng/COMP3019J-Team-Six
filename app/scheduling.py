@@ -442,6 +442,34 @@ def cancel_proposal(proposal_id):
     return redirect(url_for("scheduling.change_requests"), code=303)
 
 
+@bp.post("/admin/absences/<int:absence_id>/dismiss")
+@staff_only
+def dismiss_absence(absence_id):
+    """Staff keeps the class as it is. Bookings and the timetable stay put."""
+    absence = db.get_or_404(InstructorAbsenceRequest, absence_id)
+    db.session.execute(
+        text("UPDATE class_session SET capacity = capacity WHERE id = :i"),
+        {"i": absence.class_session_id},
+    )
+    db.session.refresh(absence)
+    if absence.status != "Pending":
+        flash("This request has already been decided.")
+        return redirect(url_for("scheduling.change_requests"), code=303)
+    class_row = absence.session
+    absence.status = "Dismissed"
+    absence.resolved_at = datetime.utcnow()
+    db.session.add(Notification(
+        user_id=absence.requested_by_user_id,
+        class_session_id=class_row.id,
+        message="%s on %s stays with you. Staff kept the original arrangement." % (
+            class_row.class_type.name,
+            class_row.start.strftime("%a %d %b %H:%M")),
+    ))
+    db.session.commit()
+    flash("The class stays as scheduled. %s was told." % absence.instructor.name)
+    return redirect(url_for("scheduling.change_requests"), code=303)
+
+
 @bp.route("/admin/classes/new", methods=["GET", "POST"])
 @staff_only
 def class_new():

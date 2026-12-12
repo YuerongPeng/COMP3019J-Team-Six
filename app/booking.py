@@ -13,11 +13,21 @@ from sqlalchemy.exc import OperationalError
 
 from . import db
 from .access import RuleError, active_membership
-from .models import Booking, ClassSession, Membership, User
+from .models import Booking, ClassSession, Membership, Notification, User
 
 bp = Blueprint("booking", __name__)
 
 OFFER_MINUTES = 30
+
+
+def waitlist_deadline(class_row):
+    """The queue closes one confirm-window before the class starts."""
+    return class_row.start - timedelta(minutes=OFFER_MINUTES)
+
+
+def waitlist_open(class_row, now=None):
+    now = now or datetime.now()
+    return now < waitlist_deadline(class_row)
 
 
 def lock_member_schedule(user_id):
@@ -105,6 +115,32 @@ def plan_notice(user):
     return None
 
 
+def waiting_queue(session_id):
+    """People still waiting, earliest first. This is the offer order."""
+    return (Booking.query
+            .filter_by(class_session_id=session_id, status="Waiting")
+            .order_by(Booking.booked_at.asc(), Booking.id.asc())
+            .all())
+
+
+def waitlist_place(user_id, session_id):
+    """This member's place in that offer order, counting from 1."""
+    rows = waiting_queue(session_id)
+    for index, row in enumerate(rows, start=1):
+        if row.user_id == user_id:
+            return {"position": index, "total": len(rows)}
+    return None
+
+
+def waitlist_view(session_id, user_id=None):
+    """The queue as positions only. Names stay off the page."""
+    rows = waiting_queue(session_id)
+    return [{
+        "position": index,
+        "yours": user_id is not None and row.user_id == user_id,
+    } for index, row in enumerate(rows, start=1)]
+
+
 def book_block(user, class_row):
     """Why this member cannot book, or None when the Book button may be used.
 
@@ -150,8 +186,25 @@ def book_block(user, class_row):
         }
     if class_row.places_left <= 0:
         mine_here = [b for b in user.bookings if b.class_session_id == class_row.id]
+        if not waitlist_open(class_row):
+            return {
+                "label": "Waitlist closed",
+                "detail": "The waitlist closes 30 minutes before the class starts.",
+            }
         if any(b.status == "Waiting" for b in mine_here):
-            return {"label": "Waiting", "detail": "You are in the queue.", "action": "queued"}
+            place = waitlist_place(user.id, class_row.id)
+            if place is None:
+                return {"label": "Waiting", "detail": "You are in the queue.", "action": "queued"}
+            return {
+                "label": "Waiting %d/%d" % (place["position"], place["total"]),
+                "detail": (
+                    "You are %d of %d. The next place is offered to position 1. "
+                    "Each person has 30 minutes to confirm, and nothing is booked until they do."
+                ) % (place["position"], place["total"]),
+                "action": "queued",
+                "position": place["position"],
+                "total": place["total"],
+            }
         if any(b.status == "Offered" for b in mine_here):
             return {
                 "label": "Offered",
@@ -314,16 +367,14 @@ def _offer_next(session_id):
     class_row = db.session.get(ClassSession, session_id)
     if class_row is None:
         return False
-    if class_row.start <= datetime.now():
+    if not waitlist_open(class_row):
         return False
     offered = False
     while held_count(session_id) < class_row.capacity:
-        nxt = (Booking.query
-               .filter_by(class_session_id=session_id, status="Waiting")
-               .order_by(Booking.booked_at.asc(), Booking.id.asc())
-               .first())
-        if nxt is None:
+        waiting = waiting_queue(session_id)
+        if not waiting:
             return offered
+        nxt = waiting[0]
         nxt.status = "Offered"
         nxt.offered_at = datetime.utcnow()
         offered = True
@@ -364,6 +415,8 @@ def wait(session_id):
             raise RuleError("That class has ended.")
         if class_row.start <= datetime.now():
             raise RuleError("That class has started.")
+        if not waitlist_open(class_row):
+            raise RuleError("The waitlist closes 30 minutes before the class starts.")
         if held_count(session_id) < class_row.capacity:
             raise RuleError("That class still has a place. Book it directly.")
         existing = Booking.query.filter(
@@ -418,6 +471,11 @@ def confirm(booking_id):
             booking.cancelled_at = datetime.utcnow()
             db.session.commit()
             flash("That class has started, so this place can no longer be confirmed.")
+            return redirect(url_for("access.my_bookings"), code=303)
+        if not waitlist_open(class_row):
+            _drop_unsuccessful_wait(booking)
+            db.session.commit()
+            flash("The waitlist has closed, so this place can no longer be confirmed.")
             return redirect(url_for("access.my_bookings"), code=303)
         membership = locked_active_membership(current_user.id)
         try:
@@ -506,15 +564,60 @@ def _closed_key(booking):
 
 
 def seconds_left(booking, now=None):
+    """Seconds left to confirm. The offer also ends when the waitlist closes.
+
+    ``offered_at`` is stored in UTC. Class times are local. Each limit is
+    measured on its own clock, then the shorter one is kept.
+    """
     if booking.offered_at is None:
         return 0
     now = now or datetime.utcnow()
-    remaining = booking.offered_at + timedelta(minutes=OFFER_MINUTES) - now
+    personal = booking.offered_at + timedelta(minutes=OFFER_MINUTES) - now
+    until_close = waitlist_deadline(booking.session) - datetime.now()
+    remaining = personal if personal < until_close else until_close
     return max(0, int(remaining.total_seconds()))
 
 
+def _drop_unsuccessful_wait(booking):
+    """Remove one person who did not get a place. No credit is charged."""
+    booking.status = "Cancelled"
+    booking.active = False
+    booking.offered_at = None
+    booking.cancelled_at = datetime.utcnow()
+    session = booking.session
+    db.session.add(Notification(
+        user_id=booking.user_id,
+        class_session_id=booking.class_session_id,
+        message="%s on %s closed its waitlist. You did not get a place, and no visit was charged." % (
+            session.class_type.name,
+            session.start.strftime("%a %d %b %H:%M")),
+    ))
+
+
+def close_waitlist(now=None):
+    """At 30 minutes before the start, drop everyone still waiting.
+
+    An open offer is left for expire_offers, which ends it at the same moment
+    and does not pass the seat on.
+    """
+    now = now or datetime.now()
+    rows = (Booking.query
+            .join(ClassSession, Booking.class_session_id == ClassSession.id)
+            .filter(ClassSession.start <= now + timedelta(minutes=OFFER_MINUTES),
+                    ClassSession.end > now,
+                    Booking.status == "Waiting")
+            .all())
+    for booking in rows:
+        _drop_unsuccessful_wait(booking)
+    return bool(rows)
+
+
 def expire_offers():
-    """Pass any offer that was not accepted within 30 minutes, then move the queue."""
+    """End offers that ran out of time.
+
+    While the waitlist is open, a missed offer passes to the next person.
+    Once it has closed, the seat is not offered again.
+    """
     now = datetime.utcnow()
     rows = Booking.query.filter_by(status="Offered").all()
     sessions = set()
@@ -524,11 +627,15 @@ def expire_offers():
             booking.offered_at = now
             changed = True
             continue
-        if seconds_left(booking, now) == 0:
+        if seconds_left(booking, now) > 0:
+            continue
+        changed = True
+        if waitlist_open(booking.session):
             booking.status = "Passed"
             booking.skip_seen = False
             sessions.add(booking.class_session_id)
-            changed = True
+        else:
+            _drop_unsuccessful_wait(booking)
     if not changed:
         return
     db.session.flush()
@@ -617,6 +724,9 @@ def rejoin(booking_id):
     if booking.status != "Passed":
         flash("That place is no longer available to rejoin.")
         return redirect(url_for("access.my_bookings"), code=303)
+    if not waitlist_open(booking.session):
+        flash("The waitlist has closed for that class.")
+        return redirect(url_for("access.my_bookings"), code=303)
     held = Booking.query.filter(
         Booking.user_id == current_user.id,
         Booking.class_session_id == booking.class_session_id,
@@ -681,6 +791,8 @@ def cleanup_expired(now=None):
     changed: close_finished commits when it dropped rows, expire_offers
     commits itself when it passed an offer. A pure read stays a pure read.
     """
+    if close_waitlist(now):
+        db.session.commit()
     if close_finished(now):
         db.session.commit()
     expire_offers()
