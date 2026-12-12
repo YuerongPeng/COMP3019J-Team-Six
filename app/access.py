@@ -252,18 +252,25 @@ def class_detail(session_id):
 
 @bp.route("/login", methods=["GET", "POST"])
 def login():
+    roles = {"member", "instructor", "staff"}
     if request.method == "POST":
+        selected_role = request.form.get("role", "member").strip().lower()
+        if selected_role not in roles:
+            selected_role = "member"
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
         user = User.query.filter_by(email=email).first()
         if user is None or not check_password_hash(user.password_hash, password):
             flash("Email or password is incorrect.")
-            return render_template("login.html"), 200
+            return render_template("login.html", selected_role=selected_role), 200
+        if user.role != selected_role:
+            flash("This account uses a different sign-in type. Please choose the role linked to your account.")
+            return render_template("login.html", selected_role=selected_role), 200
         session.clear()
         login_user(user)
         from .booking import login_destination
         return redirect(login_destination(user), code=303)
-    return render_template("login.html")
+    return render_template("login.html", selected_role="member")
 
 
 @bp.post("/logout")

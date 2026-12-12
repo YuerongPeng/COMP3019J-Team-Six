@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Plans{% endblock %}
 {% block content %}
-<h1>Membership plans</h1>
-<table>
+<header class="page-heading"><div><span class="eyebrow">MEMBERSHIP OVERVIEW</span><h1>Plans & active memberships</h1><p>Review available options and keep an eye on active member cards.</p></div></header>
+<div class="plan-admin-grid"><section class="admin-list-panel"><div class="section-heading"><div><span class="eyebrow">AVAILABLE OPTIONS</span><h2>Membership plans</h2></div><span class="section-count">{{ plans|length }} plans</span></div><div class="table-scroll"><table>
   <thead><tr><th>Plan</th><th>Duration</th><th>Credits</th><th>Off-peak</th></tr></thead>
   <tbody>
   {% for p in plans %}
@@ -11,9 +11,8 @@
         <td>{{ "yes" if p.off_peak else "no" }}</td></tr>
   {% endfor %}
   </tbody>
-</table>
-<h2>Open memberships</h2>
-<table>
+</table></div></section>
+<section class="admin-list-panel"><div class="section-heading"><div><span class="eyebrow">MEMBER CARDS</span><h2>Open memberships</h2></div><span class="section-count">{{ memberships|length }} active</span></div><div class="table-scroll"><table>
   <thead><tr><th>Member</th><th>Plan</th><th>Valid to</th><th>Credits</th></tr></thead>
   <tbody>
   {% for m in memberships %}
@@ -21,5 +20,5 @@
         <td>{{ m.credits_remaining if m.credits_remaining is not none else "unlimited" }}</td></tr>
   {% endfor %}
   </tbody>
-</table>
+</table></div></section></div>
 {% endblock %}

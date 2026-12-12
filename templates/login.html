@@ -1,14 +1,49 @@
 {% extends "base.html" %}
 {% block title %}Sign in{% endblock %}
 {% block content %}
+<section class="auth-layout">
+  <div class="auth-copy">
+    <span class="eyebrow">WELCOME BACK</span>
+    <h1 id="role-heading">Your training, in one place.</h1>
+    <p id="role-description" aria-live="polite">Check your bookings, choose a plan and find your next class.</p>
+    <div class="auth-note"><span class="auth-note-mark" aria-hidden="true">✦</span><span id="role-note">Member access is for class bookings and membership details.</span></div>
+  </div>
+  <div class="auth-panel">
 <h1>Sign in</h1>
 <form method="post" class="narrow">
+  <fieldset class="role-picker">
+    <legend>Choose your sign-in type</legend>
+    <div class="role-options">
+      <label class="role-option">
+        <input type="radio" name="role" value="member" data-heading="Your training, in one place." data-description="Check your bookings, choose a plan and find your next class." data-note="Member access is for class bookings and membership details." {{ 'checked' if selected_role == 'member' }}>
+        <span class="role-symbol" aria-hidden="true">M</span><span><strong>Member</strong><small>Bookings & plans</small></span>
+      </label>
+      <label class="role-option">
+        <input type="radio" name="role" value="instructor" data-heading="Your classes, at a glance." data-description="See your teaching schedule, class details and member lists." data-note="Instructor accounts are created and linked by staff." {{ 'checked' if selected_role == 'instructor' }}>
+        <span class="role-symbol" aria-hidden="true">I</span><span><strong>Instructor</strong><small>Classes & rosters</small></span>
+      </label>
+      <label class="role-option">
+        <input type="radio" name="role" value="staff" data-heading="Keep the centre running smoothly." data-description="Manage classes, memberships and staff workflows." data-note="Staff access is created by an existing staff member." {{ 'checked' if selected_role == 'staff' }}>
+        <span class="role-symbol" aria-hidden="true">S</span><span><strong>Staff</strong><small>Centre management</small></span>
+      </label>
+    </div>
+  </fieldset>
   <label for="email">Email</label>
   <input id="email" name="email" type="email" required>
   <label for="password">Password</label>
   <input id="password" name="password" type="password" required>
   <button>Sign in</button>
 </form>
-<p class="hint">Demo accounts, password for each: alex@example.com, mei@example.com, staff@example.com, maya@example.com, quinn@example.com, rob@example.com</p>
 <p class="hint">No account yet? <a href="{{ url_for('membership.register_form') }}">Register</a></p>
+  </div>
+</section>
+<script>
+document.querySelectorAll('.role-option input').forEach(function (choice) {
+  choice.addEventListener('change', function () {
+    document.getElementById('role-heading').textContent = choice.dataset.heading;
+    document.getElementById('role-description').textContent = choice.dataset.description;
+    document.getElementById('role-note').textContent = choice.dataset.note;
+  });
+});
+</script>
 {% endblock %}

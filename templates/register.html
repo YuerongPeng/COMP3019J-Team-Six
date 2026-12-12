@@ -1,6 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Register{% endblock %}
 {% block content %}
+<section class="auth-layout">
+  <div class="auth-copy">
+    <span class="eyebrow">YOUR NEXT SESSION STARTS HERE</span>
+    <h1>Make room for movement.</h1>
+    <p>Create a member account to browse classes, book a place and manage your plan.</p>
+    <div class="auth-note"><span class="auth-note-mark" aria-hidden="true">✦</span><span>Registration creates a member account. Staff and instructor accounts are set up by staff.</span></div>
+  </div>
+  <div class="auth-panel">
 <h1>Register</h1>
 <form method="post" class="narrow">
   <label for="name">Name</label>
@@ -15,4 +23,6 @@
 </form>
 <p class="hint">Already have an account? <a href="{{ url_for('access.login') }}">Sign in</a></p>
 <p class="hint">Want to join as an instructor or staff member? Ask reception or an administrator to set up your account for you.</p>
+  </div>
+</section>
 {% endblock %}

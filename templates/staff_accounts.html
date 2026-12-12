@@ -1,18 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Staff accounts{% endblock %}
 {% block content %}
-<h1>Staff accounts</h1>
-<table>
-  <thead><tr><th>Name</th><th>Email</th></tr></thead>
-  <tbody>
-  {% for s in staff %}
-    <tr><td>{{ s.name }}</td><td>{{ s.email }}</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
+<header class="page-heading"><div><span class="eyebrow">TEAM ACCESS</span><h1>Staff accounts</h1><p>Manage who can access the centre's staff tools.</p></div><span class="section-count">{{ staff|length }} staff members</span></header>
+<div class="admin-columns">
+<section class="admin-list-panel"><div class="section-heading"><div><span class="eyebrow">CURRENT TEAM</span><h2>Staff directory</h2></div></div><div class="staff-directory">
+{% for s in staff %}<article class="staff-person"><span class="staff-avatar">{{ s.name[:1]|upper }}</span><div><strong>{{ s.name }}</strong><small>{{ s.email }}</small></div><span class="status-pill">Staff</span></article>{% else %}<p class="hint">No staff accounts yet.</p>{% endfor %}
+</div></section>
 
-<h2>Create a staff account</h2>
-<form method="post" class="narrow">
+<aside class="admin-form-panel"><div class="admin-panel-intro"><span class="admin-panel-icon" aria-hidden="true">＋</span><span class="eyebrow">NEW TEAM MEMBER</span><h2>Create staff account</h2><p>Staff accounts have full management access. Only create accounts for current employees.</p></div>
+<form method="post" class="admin-form">
   <label for="name">Name</label>
   <input id="name" name="name" type="text" required>
   <label for="email">Email</label>
@@ -21,5 +17,5 @@
   <input id="password" name="password" type="password" minlength="6" required>
   <button>Create staff account</button>
 </form>
-<p class="hint">Staff accounts have full management rights. Only create them for real employees.</p>
+</aside></div>
 {% endblock %}

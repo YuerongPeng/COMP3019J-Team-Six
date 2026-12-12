@@ -1,77 +1,91 @@
 {% extends "base.html" %}
 {% block title %}My plan{% endblock %}
 {% block content %}
-<h1>My plan</h1>
+<header class="page-heading account-heading">
+  <div><span class="eyebrow">MEMBERSHIP</span><h1>My plan</h1>
+    <p>Manage your current plan and keep track of your membership history.</p></div>
+  <a class="btn ghost" href="{{ url_for('access.timetable') }}">Browse classes</a>
+</header>
 
 {% if card %}
-  <div class="card">
-    <p><strong>{{ card.plan.name }}</strong>
-       {% if card.plan.off_peak %}<span class="chip">off-peak</span>{% endif %}</p>
-    <p>Valid: {{ card.start }} to {{ card.end }}
-       {% if card.is_expired %}<span class="warn">expired</span>{% endif %}</p>
-    <p>Classes:
-      {% if card.credits_remaining is none %}unlimited{% else %}{{ card.credits_remaining }}{% endif %}
-      {% if card.credits_exhausted %}<span class="warn">no classes left</span>{% endif %}</p>
-
-    <form method="post" action="{{ url_for('membership.renew') }}" style="display:inline">
-      <button>Renew current plan</button>
-    </form>
-    <p class="hint">Renewing keeps the same card: the end date extends from the current end, and a plan with a class limit is topped back up.</p>
-  </div>
+  <section class="membership-summary">
+    <div class="membership-topline">
+      <div><span class="summary-kicker">CURRENT MEMBERSHIP</span>
+        <h2>{{ card.plan.name }}</h2></div>
+      {% if card.plan.off_peak %}<span class="chip">Off-peak</span>{% endif %}
+    </div>
+    <div class="membership-metrics">
+      <div class="membership-metric"><span>VALID FROM</span><strong>{{ card.start }}</strong></div>
+      <div class="membership-metric"><span>VALID UNTIL</span><strong>{{ card.end }}</strong>
+        {% if card.is_expired %}<em class="status-pill status-danger">Expired</em>{% endif %}</div>
+      <div class="membership-metric"><span>CLASSES LEFT</span>
+        <strong>{% if card.credits_remaining is none %}Unlimited{% else %}{{ card.credits_remaining }}{% endif %}</strong>
+        {% if card.credits_exhausted %}<em class="status-pill status-danger">No classes left</em>{% endif %}</div>
+    </div>
+    <div class="membership-actions">
+      <form method="post" action="{{ url_for('membership.renew') }}">
+        <button>Renew current plan</button>
+      </form>
+      <p>Renewal extends this card and refills its classes to the plan limit.</p>
+    </div>
+  </section>
 {% else %}
-  <p class="hint">You have no plan yet. Choose one below to get started.</p>
+  <section class="empty-state">
+    <span class="empty-icon" aria-hidden="true">＋</span>
+    <h2>Your membership starts with a plan</h2>
+    <p>Choose one of the plans below to activate your membership and book classes.</p>
+  </section>
 {% endif %}
 
-<h2>Switch plan</h2>
-<div class="card">
-  <table>
-    <thead><tr><th>Plan</th><th>Duration</th><th>Classes</th><th>Time</th><th></th></tr></thead>
-    <tbody>
+<section class="section-block">
+  <div class="section-heading"><div><span class="eyebrow">FIND YOUR FIT</span><h2>{{ "Switch plan" if card else "Choose a plan" }}</h2></div>
+    <p>Compare the available options and select a plan.</p></div>
+  <div class="plan-grid">
     {% for p in plans %}
-      <tr>
-        <td>{{ p.name }}</td>
-        <td>{{ p.duration_days }} days</td>
-        <td>{{ p.credit_limit if p.credit_limit is not none else "unlimited" }}</td>
-        <td>{{ "off-peak" if p.off_peak else "all day" }}</td>
-        <td>
-          {% if card and card.plan_id == p.id %}
-            <span class="tag">current plan</span>
-          {% else %}
-            <form method="post" action="{{ url_for('membership.switch_plan') }}" style="margin:0">
-              <input type="hidden" name="plan_id" value="{{ p.id }}">
-              <button>Switch to this plan</button>
-            </form>
-          {% endif %}
-        </td>
-      </tr>
+    <article class="plan-card{{ ' plan-current' if card and card.plan_id == p.id else '' }}">
+      <div class="plan-card-top"><h3>{{ p.name }}</h3>
+        {% if card and card.plan_id == p.id %}<span class="status-pill">Current plan</span>{% endif %}</div>
+      <p class="plan-duration"><strong>{{ p.duration_days }}</strong> days</p>
+      <dl class="plan-facts">
+        <div><dt>Classes</dt><dd>{{ p.credit_limit if p.credit_limit is not none else "Unlimited" }}</dd></div>
+        <div><dt>Available time</dt><dd>{{ "Off-peak" if p.off_peak else "All day" }}</dd></div>
+      </dl>
+      {% if card and card.plan_id == p.id %}
+        <button class="plan-button" type="button" disabled>Current plan</button>
+      {% else %}
+        <form method="post" action="{{ url_for('membership.switch_plan') }}"{% if card %} onsubmit="return confirm('Switching replaces your current card. Any unused classes on it will be forfeited. Continue?')"{% endif %}>
+          <input type="hidden" name="plan_id" value="{{ p.id }}">
+          <button class="plan-button">{{ "Switch to this plan" if card else "Choose this plan" }}</button>
+        </form>
+      {% endif %}
+    </article>
     {% endfor %}
-    </tbody>
-  </table>
-  <p class="hint">Switching marks the old card "replaced", the new card starts today with the new plan's classes; bookings already made stay on the old card.</p>
-</div>
+  </div>
+  <p class="policy-note"><strong>Switching plans:</strong> the old card is marked “replaced”, the new card starts today, and unused classes on the old card are forfeited. Existing bookings stay linked to the old card.</p>
+</section>
 
 {% if history %}
-<h2>History</h2>
-<div class="card">
-  <table>
-    <thead><tr><th>When</th><th>Action</th><th>Plan</th><th>End date</th><th>Classes</th></tr></thead>
-    <tbody>
-    {% for h in history %}
-      <tr>
-        <td>{{ h.at.strftime("%Y-%m-%d %H:%M") }}</td>
-        <td>{{ {"open":"opened","renew":"renewed","switch":"switched"}.get(h.kind, h.kind) }}</td>
-        <td>{{ h.plan.name }}</td>
-        <td>{% if h.prior_end %}{{ h.prior_end }} → {% endif %}{{ h.new_end or "—" }}</td>
-        <td>
-          {% if h.prior_credits is not none %}{{ h.prior_credits }} → {% endif %}
-          {{ h.new_credits if h.new_credits is not none else "unlimited" }}
-        </td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-</div>
+<section class="section-block">
+  <div class="section-heading"><div><span class="eyebrow">YOUR RECORD</span><h2>Plan history</h2></div>
+    <p>Opens, renewals and switches are listed here.</p></div>
+  <div class="card table-scroll">
+    <table>
+      <thead><tr><th>When</th><th>Action</th><th>Plan</th><th>End date</th><th>Classes</th></tr></thead>
+      <tbody>
+      {% for h in history %}
+        <tr>
+          <td>{{ h.at.strftime("%Y-%m-%d %H:%M") }}</td>
+          <td><span class="history-action">{{ {"open":"opened","renew":"renewed","switch":"switched"}.get(h.kind, h.kind) }}</span></td>
+          <td>{{ h.plan.name }}</td>
+          <td>{% if h.prior_end %}{{ h.prior_end }} → {% endif %}{{ h.new_end or "—" }}</td>
+          <td>{% if h.prior_credits is not none %}{{ h.prior_credits }} → {% endif %}{{ h.new_credits if h.new_credits is not none else "unlimited" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
 {% endif %}
 
-<p><a href="{{ url_for('membership.change_password') }}">Change password</a></p>
+<div class="account-footer-link"><span>Keep your account secure.</span><a class="btn ghost" href="{{ url_for('membership.change_password') }}">Change password</a></div>
 {% endblock %}
