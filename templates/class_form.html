@@ -5,6 +5,19 @@
 {% if pending_proposal %}
 <p class="warn">A change is waiting for {{ pending_proposal.target_instructor.name }} to respond. Cancel it from Change requests before editing this class again.</p>
 {% endif %}
+{% if session %}
+<div class="affected-reminder">
+  <span class="arrangement-label">Members who would be affected by a change</span>
+  {% if affected %}
+  <p>Any change to this class's time, room, coach, class type or capacity touches these people. They keep their current booking until a change is confirmed by the coach.</p>
+  <ul class="affected-list">
+    {% for m in affected %}<li>{{ m.name }} <span class="tag">{{ m.status }}</span></li>{% endfor %}
+  </ul>
+  {% else %}
+  <p class="hint">Nobody is currently booked, offered or waiting for this class, so a schedule change affects no members.</p>
+  {% endif %}
+</div>
+{% endif %}
 <form method="post" class="narrow">
   {% if session %}
   <input type="hidden" name="base_class_type_id" value="{{ session.class_type_id }}">
