@@ -831,3 +831,115 @@ tbody tr { transition: background .14s ease; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* -------------------------------------------------------------------------
+   Change-request todo view: cards that lay out original vs proposed
+   arrangement, the coach who must confirm, and the members affected.
+   ------------------------------------------------------------------------- */
+.todo-list { display: grid; gap: 14px; }
+.todo-card { margin: 0; padding: 22px; }
+.todo-card h3 { margin: 12px 0 4px; font-size: 20px; letter-spacing: -.03em; }
+.todo-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.arrangement-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 14px;
+  margin: 14px 0;
+}
+.arrangement {
+  padding: 15px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  min-width: 0;
+}
+.arrangement.current { background: #fafbf8; }
+.arrangement.proposed { border-color: #c6e391; background: #f4fae9; }
+.arrangement p { margin: 6px 0 0; font-size: 14px; }
+.arrangement-label {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 6px;
+}
+.arrangement.proposed .arrangement-label { color: #4a6426; }
+.field-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.field-list li {
+  margin: 0;
+  padding: 5px 9px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.field-list li.changed {
+  background: #fff4cc;
+  box-shadow: inset 3px 0 0 #e0a800;
+  font-weight: 600;
+}
+.field-list li.changed::after {
+  content: " changed";
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #9a6b00;
+  margin-left: 6px;
+}
+.changed-legend {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--pill);
+  background: #fff4cc;
+  box-shadow: inset 3px 0 0 #e0a800;
+  font-weight: 600;
+}
+.change-facts { display: grid; gap: 8px; margin: 12px 0; padding: 0; }
+.change-facts > div { display: grid; grid-template-columns: 160px 1fr; gap: 12px; align-items: baseline; }
+.change-facts dt { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+.change-facts dd { margin: 0; font-size: 14px; }
+.affected-block { margin: 6px 0 4px; }
+.affected-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.affected-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--pill);
+  background: #fff;
+  font-size: 13px;
+}
+.affected-list .tag { font-size: 10px; }
+.affected-reminder {
+  margin: 18px 0 20px;
+  padding: 16px 18px;
+  border: 1px solid #dce8ce;
+  border-radius: 16px;
+  background: #f4f9ec;
+  max-width: 760px;
+}
+.affected-reminder p { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.todo-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.todo-actions .hint { flex: 1 1 220px; }
+@media (max-width: 520px) {
+  .change-facts > div { grid-template-columns: 1fr; gap: 2px; }
+  .todo-actions .hint { flex-basis: 100%; }
+}

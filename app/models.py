@@ -124,6 +124,34 @@ class ClassChangeProposal(db.Model):
     room = db.relationship("Room")
     submitted_by = db.relationship("User")
 
+    @property
+    def changed_fields(self):
+        """Which fields differ between the live class and this proposal.
+
+        The change-request cards show the session's current values on the
+        "original" side and this proposal's values on the "proposed" side, so
+        the difference is simply where the two disagree. Returns a set of
+        field names (``class_type``, ``instructor``, ``room``, ``time``,
+        ``capacity``) driven by comparing proposed values against the live
+        session row (the ``base_*`` columns only record instructor/room/time,
+        and older rows predate the capacity/class-type columns).
+        """
+        changed = set()
+        live = self.session
+        if live is None:
+            return changed
+        if self.class_type_id != live.class_type_id:
+            changed.add("class_type")
+        if self.instructor_id != live.instructor_id:
+            changed.add("instructor")
+        if self.room_id != live.room_id:
+            changed.add("room")
+        if (self.start != live.start or self.end != live.end):
+            changed.add("time")
+        if self.capacity != live.capacity:
+            changed.add("capacity")
+        return changed
+
 
 class InstructorAbsenceRequest(db.Model):
     """An instructor's request for staff to arrange cover for one class.
