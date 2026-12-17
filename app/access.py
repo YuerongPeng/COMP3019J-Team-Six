@@ -261,10 +261,10 @@ def login():
         password = request.form.get("password", "")
         user = User.query.filter_by(email=email).first()
         if user is None or not check_password_hash(user.password_hash, password):
-            flash("Email or password is incorrect.")
+            flash("Email or password is incorrect.", "error")
             return render_template("login.html", selected_role=selected_role), 200
         if user.role != selected_role:
-            flash("This account uses a different sign-in type. Please choose the role linked to your account.")
+            flash("This account uses a different sign-in type. Please choose the role linked to your account.", "warning")
             return render_template("login.html", selected_role=selected_role), 200
         session.clear()
         login_user(user)
@@ -296,6 +296,26 @@ def my_bookings():
     past = [b for b in bookings if b.session.start < now]
     upcoming.sort(key=lambda b: b.session.start)
     past.sort(key=lambda b: b.session.start, reverse=True)
+    waiting_session_ids = {
+        b.class_session_id for b in upcoming if b.status == "Waiting"
+    }
+    waiting_rows = []
+    if waiting_session_ids:
+        waiting_rows = (Booking.query
+                        .filter(Booking.class_session_id.in_(waiting_session_ids),
+                                Booking.status == "Waiting")
+                        .order_by(Booking.class_session_id,
+                                  Booking.booked_at.asc(), Booking.id.asc())
+                        .all())
+    queues = {}
+    for row in waiting_rows:
+        queues.setdefault(row.class_session_id, []).append(row)
+    ranks = {}
+    for queue in queues.values():
+        total = len(queue)
+        for position, row in enumerate(queue, start=1):
+            if row.user_id == current_user.id:
+                ranks[row.id] = {"position": position, "total": total}
     offers = [{"booking": b, "seconds": seconds_left(b)} for b in open_offers(current_user)]
     from .booking import waitlist_place
     ranks = {}

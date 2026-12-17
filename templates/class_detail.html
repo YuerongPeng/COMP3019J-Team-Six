@@ -47,7 +47,7 @@
     {% include "_book_control.html" %}
     {% endwith %}
   {% else %}
-    <form method="post" data-once action="{{ url_for('booking.book', session_id=session.id) }}"><button>Book this class</button></form>
+    <form method="post" data-once action="{{ url_for('booking.book', session_id=session.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Book this class</button></form>
   {% endif %}
 {% elif current_user.is_authenticated and current_user.role == 'staff' %}
   <p class="hint">

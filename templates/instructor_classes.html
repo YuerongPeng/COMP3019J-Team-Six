@@ -11,9 +11,11 @@
   <p>Proposed: {{ p.class_type.name }} · {{ p.start.strftime("%a %d %b, %H:%M") }}–{{ p.end.strftime("%H:%M") }} · {{ p.room.name }} · {{ p.capacity }} places · {{ p.instructor.name }}</p>
   <p class="hint">The timetable and member bookings still show the current schedule until you accept.</p>
   <form method="post" action="{{ url_for('scheduling.respond_to_proposal', proposal_id=p.id, action='accept') }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button>Accept change</button>
   </form>
   <form method="post" action="{{ url_for('scheduling.respond_to_proposal', proposal_id=p.id, action='decline') }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button class="secondary">Decline</button>
   </form>
 </div>
@@ -34,6 +36,7 @@
         <a class="btn ghost" href="{{ url_for('scheduling.attendance', session_id=s.id) }}">View class list</a>
         {% if s.id not in pending_absences %}
         <form method="post" action="{{ url_for('scheduling.cannot_teach', session_id=s.id) }}" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="secondary">I can't teach</button>
         </form>
         {% endif %}

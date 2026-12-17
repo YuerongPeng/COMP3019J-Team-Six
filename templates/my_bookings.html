@@ -98,6 +98,7 @@
             <button type="button" class="blocked" disabled>Cancel booking</button>
             {% else %}
             <form method="post" data-once action="{{ url_for('booking.cancel', booking_id=b.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button class="btn ghost">Cancel booking</button>
             </form>
             {% endif %}
@@ -111,14 +112,17 @@
 
           {% elif b.status == 'Waiting' %}
           <form method="post" action="{{ url_for('booking.leave', booking_id=b.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="btn ghost">Leave waitlist</button>
           </form>
 
           {% elif b.status == 'Offered' %}
           <form method="post" data-once action="{{ url_for('booking.confirm', booking_id=b.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button>Confirm place</button>
           </form>
           <form method="post" data-once action="{{ url_for('booking.decline', booking_id=b.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="btn ghost">Decline</button>
           </form>
           <span class="booking-hint">A place opened up for you.</span>

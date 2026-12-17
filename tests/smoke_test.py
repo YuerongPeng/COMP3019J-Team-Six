@@ -30,6 +30,7 @@ class TestConfig:
     SQLALCHEMY_DATABASE_URI = "sqlite:///" + DB
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     TESTING = True
+    WTF_CSRF_ENABLED = False  # Route tests post directly; CSRF has its own test.
 
 
 app = create_app(TestConfig)
@@ -98,7 +99,7 @@ r = client.get("/classes/999")
 check("unknown class 404", r.status_code == 404, str(r.status_code))
 
 # --------------------------------------------------------------------- member
-r = client.post("/login", data={"email": "alex@example.com", "password": "password"})
+r = client.post("/login", data={"email": "alex@example.com", "password": "password", "role": "member"})
 check("login 303", r.status_code == 303, str(r.status_code))
 
 r = client.get("/my-bookings")
@@ -131,13 +132,13 @@ r = client.post("/logout")
 check("logout 303", r.status_code == 303, str(r.status_code))
 
 # give alex two live bookings, so a move can clash him with himself
-r = client.post("/login", data={"email": "alex@example.com", "password": "password"})
+r = client.post("/login", data={"email": "alex@example.com", "password": "password", "role": "member"})
 r = client.post("/classes/%d/book" % target_id)
 check("member holds a booking for the clash test", r.status_code == 303, str(r.status_code))
 r = client.post("/logout")
 
 # ---------------------------------------------------------------------- staff
-r = client.post("/login", data={"email": "staff@example.com", "password": "password"})
+r = client.post("/login", data={"email": "staff@example.com", "password": "password", "role": "staff"})
 check("staff login 303", r.status_code == 303, str(r.status_code))
 
 r = client.get("/admin/classes/%d/roster" % target_id)
@@ -177,7 +178,6 @@ r = client.post("/admin/classes/%d/edit" % move_id,
 check("legal move accepted",
       r.status_code == 200 and "two classes" not in r.get_data(as_text=True).lower(),
       str(r.status_code))
-
 with app.app_context():
     proposal = ClassChangeProposal.query.filter_by(
         class_session_id=move_id, status="Pending").first()
@@ -185,13 +185,13 @@ with app.app_context():
     approver_email = proposal.target_instructor.user.email
 
 r = client.post("/logout")
-r = client.post("/login", data={"email": approver_email, "password": "password"})
+r = client.post("/login", data={"email": approver_email, "password": "password", "role": "instructor"})
 r = client.post("/instructor/proposals/%d/accept" % proposal_id,
                 follow_redirects=True)
 check("instructor accepts the legal move",
       "change accepted" in r.get_data(as_text=True).lower(), "no acceptance")
 r = client.post("/logout")
-r = client.post("/login", data={"email": "staff@example.com", "password": "password"})
+r = client.post("/login", data={"email": "staff@example.com", "password": "password", "role": "staff"})
 
 with app.app_context():
     moved = db.session.get(ClassSession, move_id)
@@ -210,7 +210,7 @@ with app.app_context():
     attend_id = own.class_session_id
     alex_booking_id = own.id
 
-r = client.post("/login", data={"email": "mei@example.com", "password": "password"})
+r = client.post("/login", data={"email": "mei@example.com", "password": "password", "role": "member"})
 r = client.post("/classes/%d/book" % attend_id)
 check("mei books the attendance class", r.status_code == 303, str(r.status_code))
 r = client.post("/logout")
@@ -223,7 +223,7 @@ with app.app_context():
     credits_before = mei_booking.membership.credits_remaining
     places_before = db.session.get(ClassSession, attend_id).places_left
 
-r = client.post("/login", data={"email": "maya@example.com", "password": "password"})
+r = client.post("/login", data={"email": "maya@example.com", "password": "password", "role": "instructor"})
 check("instructor login 303", r.status_code == 303, str(r.status_code))
 
 r = client.get("/classes/%d/attendance" % attend_id)
@@ -301,7 +301,7 @@ r = client.post("/classes/%d/attendance" % attend_id,
 check("second member can be marked", "attendance saved" in r.get_data(as_text=True).lower(), "no save")
 
 r = client.post("/logout")
-r = client.post("/login", data={"email": "alex@example.com", "password": "password"})
+r = client.post("/login", data={"email": "alex@example.com", "password": "password", "role": "member"})
 r = client.get("/my-bookings")
 check("member sees attended in past bookings", "Attended" in r.get_data(as_text=True), "status missing")
 r = client.post("/classes/%d/attendance" % attend_id,
@@ -309,7 +309,7 @@ r = client.post("/classes/%d/attendance" % attend_id,
 check("member cannot mark attendance", r.status_code == 403, str(r.status_code))
 
 r = client.post("/logout")
-r = client.post("/login", data={"email": "staff@example.com", "password": "password"})
+r = client.post("/login", data={"email": "staff@example.com", "password": "password", "role": "staff"})
 r = client.get("/admin/classes/%d/roster" % attend_id)
 body = r.get_data(as_text=True)
 check("staff roster shows the result", "No-show" in body and 'name="result"' not in body, "buttons or missing status")
@@ -379,7 +379,7 @@ with app.app_context():
     db.session.commit()
 
 r = client.post("/logout")
-r = client.post("/login", data={"email": "mei@example.com", "password": "password"})
+r = client.post("/login", data={"email": "mei@example.com", "password": "password", "role": "member"})
 r = client.post("/bookings/%d/cancel" % late_id, follow_redirects=True)
 check("cancel after the start is refused",
       "has started" in r.get_data(as_text=True).lower(), r.get_data(as_text=True)[:180])
@@ -426,7 +426,7 @@ with app.app_context():
     check("in-progress class gained no booking", queued == 0, str(queued))
 
 r = client.post("/logout")
-r = client.post("/login", data={"email": "staff@example.com", "password": "password"})
+r = client.post("/login", data={"email": "staff@example.com", "password": "password", "role": "staff"})
 past_start = (datetime.now() - timedelta(days=1)).replace(minute=0, second=0, microsecond=0)
 past_end = past_start + timedelta(hours=1)
 r = client.post("/admin/classes/%d/edit" % future_id,
@@ -460,7 +460,7 @@ with app.app_context():
 
 # -------------------------------- an offer occupies the member's time
 r = client.post("/logout")
-r = client.post("/login", data={"email": "mei@example.com", "password": "password"})
+r = client.post("/login", data={"email": "mei@example.com", "password": "password", "role": "member"})
 with app.app_context():
     sample = ClassSession.query.first()
     start = datetime.now() + timedelta(days=12)

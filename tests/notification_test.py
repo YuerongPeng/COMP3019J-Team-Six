@@ -10,6 +10,7 @@ Run from the project root:  python tests/notification_test.py
 """
 import os
 import sys
+from datetime import timedelta
 
 HERE = os.path.abspath(os.path.dirname(__file__))
 ROOT = os.path.dirname(HERE)
@@ -17,7 +18,7 @@ sys.path.insert(0, ROOT)
 
 from app import create_app, db  # noqa: E402
 from app.models import (Booking, ClassChangeProposal, ClassSession,  # noqa: E402
-                        Instructor, Notification, User)
+                        Instructor, Notification, Room, User)
 from app.seed import seed  # noqa: E402
 
 DB = os.path.join(HERE, "notification.db")
@@ -30,6 +31,7 @@ class TestConfig:
     SQLALCHEMY_DATABASE_URI = "sqlite:///" + DB
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     TESTING = True
+    WTF_CSRF_ENABLED = False  # Route tests post directly; CSRF has its own test.
 
 
 app = create_app(TestConfig)
@@ -84,22 +86,36 @@ with app.app_context():
     original_instructor = row.instructor.name
     original_instructor_id = str(row.instructor_id)
     original_email = row.instructor.user.email
+    replacement_room = Room.query.filter(
+        Room.id != row.room_id,
+        Room.capacity >= row.capacity,
+    ).order_by(Room.id).first()
+    proposed_start = row.start - timedelta(hours=1)
     replacement = Instructor.query.filter(
         Instructor.id != row.instructor_id,
         Instructor.skills.any(class_type_id=row.class_type_id),
     ).first()
     replacement_id = str(replacement.id)
     replacement_email = replacement.user.email
+    replacement_room_id = str(replacement_room.id)
 
     check("alex has a booked class to change", class_id is not None, "")
     check("a replacement instructor exists", replacement is not None, "")
+check("a suitable replacement room exists", replacement_room is not None, "")
 
 # staff changes the instructor -> creates a proposal for the new instructor
-r = client.post("/login", data={"email": "staff@example.com", "password": "password"})
+r = client.post("/login", data={"email": "staff@example.com", "password": "password",
+                               "role": "staff"})
 check("staff login 303", r.status_code == 303, str(r.status_code))
 
 r = client.post("/admin/classes/%d/edit" % class_id,
-                data=edit_payload(class_id, instructor_id=replacement_id),
+                data=edit_payload(
+                    class_id,
+                    instructor_id=replacement_id,
+                    room_id=replacement_room_id,
+                    start=proposed_start.strftime("%Y-%m-%dT%H:%M"),
+                    end=(proposed_start + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M"),
+                ),
                 follow_redirects=True)
 check("instructor change sent for approval",
       "sent to" in r.get_data(as_text=True).lower(), "")
@@ -110,7 +126,8 @@ check("staff has no notification before approval", notif_count(staff.id) == 0, "
 
 # the new instructor accepts -> the class changes and everyone is notified
 client.post("/logout")
-client.post("/login", data={"email": replacement_email, "password": "password"})
+client.post("/login", data={"email": replacement_email, "password": "password",
+                            "role": "instructor"})
 with app.app_context():
     proposal = ClassChangeProposal.query.filter_by(
         class_session_id=class_id, status="Pending").first()
@@ -123,11 +140,21 @@ with app.app_context():
     row = db.session.get(ClassSession, class_id)
     check("class instructor actually changed",
           row.instructor.name != original_instructor, "still %s" % row.instructor.name)
+    check("class room actually changed",
+          str(row.room_id) == replacement_room_id, "room_id=%s" % row.room_id)
+    check("class time actually changed",
+          row.start == proposed_start, row.start.strftime("%Y-%m-%d %H:%M"))
     member_notices = Notification.query.filter_by(user_id=alex.id).all()
     check("one notification for the booked member",
           len(member_notices) == 1, "count=%d" % len(member_notices))
     check("member notification mentions the instructor",
           member_notices and "instructor is now" in member_notices[0].message,
+          member_notices[0].message if member_notices else "")
+    check("member notification mentions the room change",
+          member_notices and "room is now" in member_notices[0].message,
+          member_notices[0].message if member_notices else "")
+    check("member notification mentions the time change",
+          member_notices and "time is now" in member_notices[0].message,
           member_notices[0].message if member_notices else "")
     check("member notification starts unread",
           member_notices and member_notices[0].read is False, "")
@@ -141,7 +168,8 @@ with app.app_context():
 
 # alex sees the badge and the message
 client.post("/logout")
-client.post("/login", data={"email": "alex@example.com", "password": "password"})
+client.post("/login", data={"email": "alex@example.com", "password": "password",
+                            "role": "member"})
 r = client.get("/my-bookings")
 body = r.get_data(as_text=True)
 check("member nav shows the unread badge", 'class="badge"' in body, "")
@@ -159,7 +187,8 @@ with app.app_context():
 
 # staff sees the badge, the page, and can mark all read
 client.post("/logout")
-client.post("/login", data={"email": "staff@example.com", "password": "password"})
+client.post("/login", data={"email": "staff@example.com", "password": "password",
+                            "role": "staff"})
 r = client.get("/admin/classes")
 check("staff nav shows the unread badge", 'class="badge"' in r.get_data(as_text=True), "")
 r = client.get("/notifications")
@@ -180,7 +209,8 @@ r = client.post("/admin/classes/%d/edit" % class_id,
                 data=edit_payload(class_id, instructor_id=original_instructor_id),
                 follow_redirects=True)
 client.post("/logout")
-client.post("/login", data={"email": original_email, "password": "password"})
+client.post("/login", data={"email": original_email, "password": "password",
+                            "role": "instructor"})
 with app.app_context():
     proposal = ClassChangeProposal.query.filter_by(
         class_session_id=class_id, status="Pending").first()

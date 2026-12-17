@@ -281,7 +281,7 @@ def book(session_id):
         if membership.credits_remaining is not None:
             membership.credits_remaining -= 1
         db.session.commit()
-        flash("Booked.")
+        flash("Booked.", "success")
     except RuleError as exc:
         db.session.rollback()
         flash(str(exc))

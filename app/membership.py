@@ -81,7 +81,7 @@ def register():
         flash("That email is already registered.")
         return render_template("register.html", name=name, email=email), 200
     login_user(user)
-    flash("Account created and you are signed in. Choose a plan on the Plans page to get started.")
+    flash("Account created and you are signed in. Choose a plan on the Plans page to get started.", "success")
     return redirect(url_for("access.timetable"), code=303)
 
 
@@ -103,7 +103,7 @@ def change_password():
             return render_template("change_password.html"), 200
         current_user.password_hash = generate_password_hash(new)
         db.session.commit()
-        flash("Password updated.")
+        flash("Password updated.", "success")
         return redirect(url_for("membership.account"), code=303)
     return render_template("change_password.html")
 
@@ -196,7 +196,7 @@ def _renew_or_switch(card, plan):
         message = "Renewed '%s' until %s." % (plan.name, new_end)
 
     db.session.commit()
-    flash(message)
+    flash(message, "success")
     return redirect(url_for("membership.account"), code=303)
 
 
@@ -212,5 +212,5 @@ def _open_new_membership(plan, _unused):
     db.session.add(PlanChange(membership_id=card.id, kind="open", plan_id=plan.id,
                               new_end=new_end, new_credits=plan.credit_limit))
     db.session.commit()
-    flash("Opened '%s' for you, valid until %s." % (plan.name, new_end))
+    flash("Opened '%s' for you, valid until %s." % (plan.name, new_end), "success")
     return redirect(url_for("membership.account"), code=303)

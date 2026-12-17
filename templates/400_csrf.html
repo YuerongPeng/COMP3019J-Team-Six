@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Form expired{% endblock %}
+{% block content %}
+<section class="empty-state">
+  <span class="empty-icon" aria-hidden="true">↻</span>
+  <h1>This form has expired</h1>
+  <p>For your security, the action was not completed. Refresh the page and try again.</p>
+  <a class="btn" href="{{ request.referrer or url_for('access.timetable') }}">Return and refresh</a>
+</section>
+{% endblock %}

@@ -498,7 +498,7 @@ def class_new():
             validate_class(class_row)
             db.session.add(class_row)
             db.session.commit()
-            flash("Class created.")
+            flash("Class created.", "success")
             return redirect(url_for("access.timetable"), code=303)
         except (RuleError, ValueError) as exc:
             db.session.rollback()
@@ -663,7 +663,7 @@ def attendance(session_id):
         try:
             record_attendance(class_row, booking, request.form.get("result", ""))
             db.session.commit()
-            flash("Attendance saved.")
+            flash("Attendance saved.", "success")
         except RuleError as exc:
             db.session.rollback()
             flash(str(exc))
@@ -797,7 +797,7 @@ def respond_to_proposal(proposal_id, action):
             absence.status = "Resolved"
             absence.resolved_at = datetime.utcnow()
         db.session.commit()
-        flash("Change accepted. Your schedule now shows the updated class.")
+        flash("Change accepted. Your schedule now shows the updated class.", "success")
     except (RuleError, ValueError) as exc:
         db.session.rollback()
         flash(str(exc))
