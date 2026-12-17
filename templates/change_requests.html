@@ -2,47 +2,90 @@
 {% block title %}Change requests{% endblock %}
 {% block content %}
 <h1>Change requests</h1>
+<p class="hint">Everything waiting for a decision, in one place. Each card shows the current (original) arrangement, the proposed change, the coach who must confirm, and who is affected.</p>
 
-<h2>Instructor availability</h2>
-<table>
-  <thead><tr><th>Class</th><th>When</th><th>Room</th><th>Instructor</th><th>Reason</th><th></th></tr></thead>
-  <tbody>
-    {% for r in absences %}
-    <tr>
-      <td><a href="{{ url_for('scheduling.class_edit', session_id=r.class_session_id) }}">{{ r.session.class_type.name }}</a></td>
-      <td>{{ r.session.start.strftime("%a %d %b, %H:%M") }}</td>
-      <td>{{ r.session.room.name }}</td>
-      <td>{{ r.instructor.name }}</td>
-      <td>{{ r.reason or "Not provided" }}</td>
-      <td class="actions">
-        <form method="post" action="{{ url_for('scheduling.dismiss_absence', absence_id=r.id) }}" class="inline-form">
-          <button class="secondary">Keep as scheduled</button>
-        </form>
-      </td>
-    </tr>
-  {% else %}<tr><td colspan="6" class="hint">No pending availability requests.</td></tr>{% endfor %}
-  </tbody>
-</table>
+<h2>Cover requests from coaches</h2>
+<div class="todo-list">
+  {% for r in absences %}
+  <div class="card todo-card">
+    <div class="todo-row">
+      <span class="status-pill">Needs a decision</span>
+      <span class="tag">submitted {{ r.created_at.strftime("%d %b, %H:%M") }}</span>
+    </div>
+    <h3>{{ r.session.class_type.name }}</h3>
+    <dl class="change-facts">
+      <div><dt>Original arrangement</dt><dd>{{ r.session.start.strftime("%a %d %b, %H:%M") }} · {{ r.session.room.name }} · {{ r.instructor.name }}</dd></div>
+      <div><dt>Coach asking</dt><dd>{{ r.instructor.name }}</dd></div>
+      <div><dt>Reason</dt><dd>{{ r.reason or "Not provided" }}</dd></div>
+    </dl>
+    <div class="todo-actions">
+      <span class="hint">No change has been made — the class stays as it is until you act.</span>
+      <form method="post" action="{{ url_for('scheduling.dismiss_absence', absence_id=r.id) }}" class="inline-form" data-once>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="secondary">Keep as scheduled</button>
+      </form>
+    </div>
+  </div>
+  {% else %}
+  <p class="hint">No pending cover requests.</p>
+  {% endfor %}
+</div>
 
-<h2>Changes awaiting instructor approval</h2>
-<table>
-  <thead><tr><th>Current class</th><th>Proposed schedule</th><th>Assigned to</th><th>Submitted</th><th></th></tr></thead>
-  <tbody>
+<h2>Changes awaiting coach approval</h2>
+<div class="todo-list">
   {% for p in proposals %}
-    <tr>
-      <td>{{ p.session.class_type.name }} · {{ p.session.start.strftime("%a %d %b, %H:%M") }} · {{ p.session.room.name }}</td>
-      <td>{{ p.class_type.name }} · {{ p.start.strftime("%a %d %b, %H:%M") }}–{{ p.end.strftime("%H:%M") }} · {{ p.room.name }} · {{ p.capacity }} places</td>
-      <td>{{ p.target_instructor.name }}</td>
-      <td>{{ p.created_at.strftime("%d %b, %H:%M") }}</td>
-      <td class="actions">
-        <a class="btn ghost" href="{{ url_for('scheduling.class_edit', session_id=p.class_session_id) }}">Review</a>
-        <form method="post" action="{{ url_for('scheduling.cancel_proposal', proposal_id=p.id) }}" class="inline-form">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="secondary">Cancel</button>
-        </form>
-      </td>
-    </tr>
-  {% else %}<tr><td colspan="5" class="hint">No pending class changes.</td></tr>{% endfor %}
-  </tbody>
-</table>
+  <div class="card todo-card">
+    <div class="todo-row">
+      <span class="status-pill">Awaiting {{ p.target_instructor.name }}'s confirmation</span>
+      <span class="tag">submitted {{ p.created_at.strftime("%d %b, %H:%M") }}</span>
+    </div>
+    <h3>{{ p.class_type.name }}</h3>
+
+    <div class="arrangement-grid">
+      <div class="arrangement current">
+        <span class="arrangement-label">Original arrangement — still in effect</span>
+        <ul class="field-list">
+          <li>Class: {{ p.session.class_type.name }}</li>
+          <li>Coach: {{ p.session.instructor.name }}</li>
+          <li>Room: {{ p.session.room.name }}</li>
+          <li>Time: {{ p.session.start.strftime("%a %d %b, %H:%M") }}–{{ p.session.end.strftime("%H:%M") }}</li>
+        </ul>
+      </div>
+      <div class="arrangement proposed">
+        <span class="arrangement-label">Proposed arrangement — only after confirmation</span>
+        <ul class="field-list">
+          <li {% if 'class_type' in p.changed_fields %}class="changed"{% endif %}>Class: {{ p.class_type.name }}</li>
+          <li {% if 'instructor' in p.changed_fields %}class="changed"{% endif %}>Coach: {{ p.instructor.name }}</li>
+          <li {% if 'room' in p.changed_fields %}class="changed"{% endif %}>Room: {{ p.room.name }}</li>
+          <li {% if 'time' in p.changed_fields %}class="changed"{% endif %}>Time: {{ p.start.strftime("%a %d %b, %H:%M") }}–{{ p.end.strftime("%H:%M") }}</li>
+          <li {% if 'capacity' in p.changed_fields %}class="changed"{% endif %}>Capacity: {{ p.capacity }} places</li>
+        </ul>
+      </div>
+    </div>
+
+    {% set members = affected.get(p.id, []) %}
+    <div class="affected-block">
+      <span class="arrangement-label">Members affected ({{ members|length }})</span>
+      {% if members %}
+      <ul class="affected-list">
+        {% for m in members %}<li>{{ m.name }} <span class="tag">{{ m.status }}</span></li>{% endfor %}
+      </ul>
+      {% else %}
+      <p class="hint">Nobody is currently booked, offered or waiting for this class.</p>
+      {% endif %}
+    </div>
+
+    <div class="todo-actions">
+      <span class="hint">Target coach: {{ p.target_instructor.name }}.</span>
+      <a class="btn ghost" href="{{ url_for('scheduling.class_edit', session_id=p.class_session_id) }}">Review</a>
+      <form method="post" action="{{ url_for('scheduling.cancel_proposal', proposal_id=p.id) }}" class="inline-form" data-once>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="secondary">Cancel</button>
+      </form>
+    </div>
+  </div>
+  {% else %}
+  <p class="hint">No pending class changes.</p>
+  {% endfor %}
+</div>
 {% endblock %}

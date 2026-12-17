@@ -6,6 +6,7 @@
   <a class="btn" href="{{ url_for('scheduling.class_new') }}">New class</a>
 </div>
 <div class="card">
+  <div class="table-scroll wide-table">
   <table>
     <thead>
       <tr><th>When</th><th>Class</th><th>Instructor</th><th>Room</th><th>Places</th><th></th></tr>
@@ -28,5 +29,6 @@
     {% endfor %}
     </tbody>
   </table>
+  </div>
 </div>
 {% endblock %}

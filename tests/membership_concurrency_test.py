@@ -27,6 +27,7 @@ class TestConfig:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {"connect_args": {"timeout": 30}}
     TESTING = True
+    WTF_CSRF_ENABLED = False  # Route test posts directly; CSRF has its own test.
 
 
 app = create_app(TestConfig)
@@ -45,7 +46,7 @@ results = []
 
 def renew_same_card():
     client = app.test_client()
-    client.post("/login", data={"email": "mei@example.com", "password": "password"})
+    client.post("/login", data={"email": "mei@example.com", "password": "password", "role": "member"})
     barrier.wait()
     response = client.post("/account/renew", follow_redirects=True)
     results.append((response.status_code, response.get_data(as_text=True).lower()))
@@ -85,7 +86,7 @@ switch_results = []
 
 def switch_plan(plan_id):
     client = app.test_client()
-    client.post("/login", data={"email": "mei@example.com", "password": "password"})
+    client.post("/login", data={"email": "mei@example.com", "password": "password", "role": "member"})
     barrier.wait()
     response = client.post("/account/switch", data={"plan_id": str(plan_id)},
                            follow_redirects=True)
@@ -129,7 +130,7 @@ with app.app_context():
     db.session.add(cancel_card)
     db.session.flush()
     class_row = (ClassSession.query
-                 .filter(ClassSession.start > datetime.now())
+                 .filter(ClassSession.start > datetime.now() + timedelta(hours=2))
                  .order_by(ClassSession.start).first())
     booking = Booking(user_id=member.id, class_session_id=class_row.id,
                       membership_id=cancel_card.id, status="Booked")
@@ -144,7 +145,7 @@ cancel_results = []
 
 def cancel_same_booking():
     client = app.test_client()
-    client.post("/login", data={"email": "cancel@example.com", "password": "password"})
+    client.post("/login", data={"email": "cancel@example.com", "password": "password", "role": "member"})
     barrier.wait()
     response = client.post("/bookings/%d/cancel" % cancel_booking_id,
                            follow_redirects=True)

@@ -23,6 +23,7 @@ class TestConfig:
     SQLALCHEMY_DATABASE_URI = "sqlite:///" + DB
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     TESTING = True
+    WTF_CSRF_ENABLED = False  # Route test posts directly; CSRF has its own test.
 
 
 app = create_app(TestConfig)
@@ -65,7 +66,7 @@ def check(name, ok):
 
 
 check("one login cannot link to two instructor records", check_unique)
-login_response = client.post("/login", data={"email": "maya@example.com", "password": "password"})
+login_response = client.post("/login", data={"email": "maya@example.com", "password": "password", "role": "instructor"})
 r = client.get("/instructor/classes")
 check("instructor sees own classes", r.status_code == 200 and "Yoga" in r.get_data(as_text=True))
 check("instructor is redirected to own area after login",
@@ -92,7 +93,7 @@ with app.app_context():
           covered_instructor == "Maya Lin")
 client.post("/logout")
 
-r = client.post("/login", data={"email": "staff@example.com", "password": "password"})
+r = client.post("/login", data={"email": "staff@example.com", "password": "password", "role": "staff"})
 r = client.post("/admin/instructors/accounts", data={
     "instructor_id": str(unlinked_id), "name": "Taylor Test",
     "email": "taylor@example.com", "password": "secret1",
@@ -148,14 +149,14 @@ with app.app_context():
           row.room_id == original_room_id and proposal is not None and proposal.status == "Pending")
 client.post("/logout")
 
-client.post("/login", data={"email": "alex@example.com", "password": "password"})
+client.post("/login", data={"email": "alex@example.com", "password": "password", "role": "member"})
 r = client.get("/instructor/classes")
 check("member cannot open instructor schedule", r.status_code == 403)
 r = client.post("/admin/absences/%d/dismiss" % absence_request_id)
 check("member cannot dismiss a cover request", r.status_code == 403)
 client.post("/logout")
 
-client.post("/login", data={"email": "maya@example.com", "password": "password"})
+client.post("/login", data={"email": "maya@example.com", "password": "password", "role": "instructor"})
 r = client.get("/notifications")
 check("instructor can read the kept-arrangement notice",
       r.status_code == 200 and "stays with you" in r.get_data(as_text=True))
@@ -174,7 +175,7 @@ with app.app_context():
           proposal.status == "Accepted")
 client.post("/logout")
 
-client.post("/login", data={"email": "quinn@example.com", "password": "password"})
+client.post("/login", data={"email": "quinn@example.com", "password": "password", "role": "instructor"})
 r = client.post("/instructor/proposals/%d/accept" % proposal_id)
 check("another instructor cannot accept the proposal", r.status_code == 403)
 

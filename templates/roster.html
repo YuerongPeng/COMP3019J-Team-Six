@@ -9,6 +9,7 @@
 <p class="hint">The instructor records attendance. This list is view only.</p>
 {% endif %}
 <p><strong>{{ rows|length }}</strong> members on this list.</p>
+<div class="table-scroll">
 <table>
   <thead>
     <tr>
@@ -48,6 +49,7 @@
   {% endfor %}
   </tbody>
 </table>
+</div>
 {% if back_to_my_classes %}
 <p><a class="btn ghost" href="{{ url_for('scheduling.my_classes') }}">Back to my classes</a></p>
 {% else %}

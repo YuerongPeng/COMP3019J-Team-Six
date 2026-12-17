@@ -53,14 +53,14 @@ with app.app_context():
 client = app.test_client()
 
 # alex books both classes, so he holds two non-overlapping bookings
-client.post("/login", data={"email": "alex@example.com", "password": "password"})
+client.post("/login", data={"email": "alex@example.com", "password": "password", "role": "member"})
 r1 = client.post("/classes/%d/book" % yoga_id)
 r2 = client.post("/classes/%d/book" % pilates_id)
 check("member holds two bookings", r1.status_code == 303 and r2.status_code == 303,
       "%s / %s" % (r1.status_code, r2.status_code))
 client.post("/logout")
 
-client.post("/login", data={"email": "staff@example.com", "password": "password"})
+client.post("/login", data={"email": "staff@example.com", "password": "password", "role": "staff"})
 
 
 def payload(start, end, instructor_id, room_id, capacity):
@@ -96,7 +96,7 @@ with app.app_context():
           "start=%s booked=%d" % (row.start, still_booked))
 
 # 2. move it to a free hour -> allowed, bookings stay attached
-free_start = pilates_start + timedelta(hours=3)
+free_start = pilates_start + timedelta(hours=5)
 data = payload(free_start, free_start + timedelta(hours=1), instructor_id=2, room_id=3, capacity=14)
 r = client.post("/admin/classes/%d/edit" % yoga_id, data=data, follow_redirects=True)
 body = r.get_data(as_text=True).lower()
@@ -110,7 +110,7 @@ with app.app_context():
     approver_email = proposal.target_instructor.user.email
 
 client.post("/logout")
-client.post("/login", data={"email": approver_email, "password": "password"})
+client.post("/login", data={"email": approver_email, "password": "password", "role": "instructor"})
 r = client.post("/instructor/proposals/%d/accept" % proposal_id,
                 follow_redirects=True)
 check("instructor accepts the legal move",

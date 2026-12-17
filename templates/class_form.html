@@ -5,7 +5,21 @@
 {% if pending_proposal %}
 <p class="warn">A change is waiting for {{ pending_proposal.target_instructor.name }} to respond. Cancel it from Change requests before editing this class again.</p>
 {% endif %}
-<form method="post" class="narrow"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{% if session %}
+<div class="affected-reminder">
+  <span class="arrangement-label">Members who would be affected by a change</span>
+  {% if affected %}
+  <p>Any change to this class's time, room, coach, class type or capacity touches these people. They keep their current booking until a change is confirmed by the coach.</p>
+  <ul class="affected-list">
+    {% for m in affected %}<li>{{ m.name }} <span class="tag">{{ m.status }}</span></li>{% endfor %}
+  </ul>
+  {% else %}
+  <p class="hint">Nobody is currently booked, offered or waiting for this class, so a schedule change affects no members.</p>
+  {% endif %}
+</div>
+{% endif %}
+<form method="post" class="narrow">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% if session %}
   <input type="hidden" name="base_class_type_id" value="{{ session.class_type_id }}">
   <input type="hidden" name="base_instructor_id" value="{{ session.instructor_id }}">
@@ -27,13 +41,19 @@
     {% for r in rooms %}<option value="{{ r.id }}" {{ 'selected' if session and session.room_id == r.id }}>{{ r.name }} ({{ r.capacity }})</option>{% endfor %}
   </select>
   <label for="start">Start</label>
-  <input id="start" name="start" type="datetime-local"
+  <div class="date-field">
+  <input id="start" name="start" type="datetime-local" lang="en-GB"
          value="{{ session.start.strftime('%Y-%m-%dT%H:%M') if session else '' }}" required
          {% if time_locked %}readonly{% endif %}>
+  <span class="date-face" aria-hidden="true"></span>
+  </div>
   <label for="end">End</label>
-  <input id="end" name="end" type="datetime-local"
+  <div class="date-field">
+  <input id="end" name="end" type="datetime-local" lang="en-GB"
          value="{{ session.end.strftime('%Y-%m-%dT%H:%M') if session else '' }}" required
          {% if time_locked %}readonly{% endif %}>
+  <span class="date-face" aria-hidden="true"></span>
+  </div>
   {% if time_locked %}
   <p class="hint">This class has started, so the start and end can no longer be changed.</p>
   {% endif %}

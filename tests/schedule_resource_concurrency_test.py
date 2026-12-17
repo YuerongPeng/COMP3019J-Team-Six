@@ -24,6 +24,7 @@ class TestConfig:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {"connect_args": {"timeout": 30}}
     TESTING = True
+    WTF_CSRF_ENABLED = False  # Route test posts directly; CSRF has its own test.
 
 
 app = create_app(TestConfig)
@@ -53,7 +54,7 @@ results = []
 
 def create_same_class():
     client = app.test_client()
-    client.post("/login", data={"email": "staff@example.com", "password": "password"})
+    client.post("/login", data={"email": "staff@example.com", "password": "password", "role": "staff"})
     barrier.wait()
     response = client.post("/admin/classes/new", data=payload,
                            follow_redirects=True)

@@ -340,6 +340,29 @@ def _notify_class_change(class_row, notes, actor_user_id=None):
     return len(recipients)
 
 
+def _affected_members(class_row):
+    """Members whose place follows a schedule change on this class.
+
+    Returns a list of dicts (``name``, ``status``) for booked, offered and
+    waiting members, sorted by name. A change that moves the time, room,
+    instructor, class type or capacity touches every one of these people, so
+    the edit form and the change-request list show them up front instead of
+    making staff guess.
+    """
+    rows = (db.session.query(Booking, User.name)
+            .join(User, Booking.user_id == User.id)
+            .filter(Booking.class_session_id == class_row.id,
+                    Booking.status.in_(("Booked", "Offered", "Waiting")))
+            .order_by(User.name, Booking.id)
+            .all())
+    return [{"name": name, "status": booking.status} for booking, name in rows]
+
+
+def _proposal_affected(proposal):
+    """Affected members for a pending proposal, from its live session row."""
+    return _affected_members(proposal.session)
+
+
 @bp.get("/admin/classes")
 @staff_only
 def class_list():
@@ -422,7 +445,11 @@ def change_requests():
     absences = (InstructorAbsenceRequest.query
                 .filter_by(status="Pending")
                 .order_by(InstructorAbsenceRequest.created_at.desc()).all())
-    return render_template("change_requests.html", proposals=proposals, absences=absences)
+    # Each pending proposal carries the members whose place follows the change,
+    # so staff see the blast radius without opening the class first.
+    affected = {p.id: _proposal_affected(p) for p in proposals}
+    return render_template("change_requests.html", proposals=proposals,
+                           absences=absences, affected=affected)
 
 
 @bp.post("/admin/proposals/<int:proposal_id>/cancel")
@@ -618,6 +645,7 @@ def class_edit(session_id):
                            instructors=Instructor.query.all(),
                            rooms=Room.query.all(),
                            booked=held_count(class_row.id) if class_row else 0,
+                           affected=(_affected_members(class_row) if class_row else []),
                            time_locked=class_row.start <= datetime.now(),
                            pending_proposal=(ClassChangeProposal.query
                                              .filter_by(class_session_id=class_row.id,
