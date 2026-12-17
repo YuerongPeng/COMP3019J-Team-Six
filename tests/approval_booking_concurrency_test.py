@@ -57,7 +57,7 @@ with app.app_context():
     }
 
 staff = app.test_client()
-staff.post("/login", data={"email": "staff@example.com", "password": "password"})
+staff.post("/login", data={"email": "staff@example.com", "password": "password", "role": "staff"})
 response = staff.post("/admin/classes/%d/edit" % source_id, data=payload)
 assert response.status_code == 303
 
@@ -74,7 +74,7 @@ results = []
 
 def approve():
     client = app.test_client()
-    client.post("/login", data={"email": approver_email, "password": "password"})
+    client.post("/login", data={"email": approver_email, "password": "password", "role": "instructor"})
     barrier.wait()
     response = client.post("/instructor/proposals/%d/accept" % proposal_id,
                            follow_redirects=True)
@@ -83,7 +83,7 @@ def approve():
 
 def book_other_class():
     client = app.test_client()
-    client.post("/login", data={"email": "alex@example.com", "password": "password"})
+    client.post("/login", data={"email": "alex@example.com", "password": "password", "role": "member"})
     barrier.wait()
     response = client.post("/classes/%d/book" % target_id,
                            follow_redirects=True)

@@ -95,7 +95,7 @@ with app.app_context():
     check("a replacement instructor exists", replacement is not None, "")
 
 # staff changes the instructor -> creates a proposal for the new instructor
-r = client.post("/login", data={"email": "staff@example.com", "password": "password"})
+r = client.post("/login", data={"email": "staff@example.com", "password": "password", "role": "staff"})
 check("staff login 303", r.status_code == 303, str(r.status_code))
 
 r = client.post("/admin/classes/%d/edit" % class_id,
@@ -110,7 +110,7 @@ check("staff has no notification before approval", notif_count(staff.id) == 0, "
 
 # the new instructor accepts -> the class changes and everyone is notified
 client.post("/logout")
-client.post("/login", data={"email": replacement_email, "password": "password"})
+client.post("/login", data={"email": replacement_email, "password": "password", "role": "instructor"})
 with app.app_context():
     proposal = ClassChangeProposal.query.filter_by(
         class_session_id=class_id, status="Pending").first()
@@ -141,7 +141,7 @@ with app.app_context():
 
 # alex sees the badge and the message
 client.post("/logout")
-client.post("/login", data={"email": "alex@example.com", "password": "password"})
+client.post("/login", data={"email": "alex@example.com", "password": "password", "role": "member"})
 r = client.get("/my-bookings")
 body = r.get_data(as_text=True)
 check("member nav shows the unread badge", 'class="badge"' in body, "")
@@ -159,7 +159,7 @@ with app.app_context():
 
 # staff sees the badge, the page, and can mark all read
 client.post("/logout")
-client.post("/login", data={"email": "staff@example.com", "password": "password"})
+client.post("/login", data={"email": "staff@example.com", "password": "password", "role": "staff"})
 r = client.get("/admin/classes")
 check("staff nav shows the unread badge", 'class="badge"' in r.get_data(as_text=True), "")
 r = client.get("/notifications")
@@ -180,7 +180,7 @@ r = client.post("/admin/classes/%d/edit" % class_id,
                 data=edit_payload(class_id, instructor_id=original_instructor_id),
                 follow_redirects=True)
 client.post("/logout")
-client.post("/login", data={"email": original_email, "password": "password"})
+client.post("/login", data={"email": original_email, "password": "password", "role": "instructor"})
 with app.app_context():
     proposal = ClassChangeProposal.query.filter_by(
         class_session_id=class_id, status="Pending").first()

@@ -53,7 +53,7 @@ results = []
 
 def create_same_class():
     client = app.test_client()
-    client.post("/login", data={"email": "staff@example.com", "password": "password"})
+    client.post("/login", data={"email": "staff@example.com", "password": "password", "role": "staff"})
     barrier.wait()
     response = client.post("/admin/classes/new", data=payload,
                            follow_redirects=True)
