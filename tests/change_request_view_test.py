@@ -93,6 +93,14 @@ check("todo view names the target coach",
 check("todo view marks the original still in effect",
       "still in effect" in body, "in-effect label missing")
 check("todo view shows affected member Alex Chen", "Alex Chen" in body, "member missing")
+check("changed room is highlighted, unchanged fields are not",
+      'class="changed">Room:' in body and 'class="changed">Coach:' not in body
+      and 'class="changed">Class:' not in body and 'class="changed">Time:' not in body,
+      "highlight missing or wrong")
+with app.app_context():
+    proposal = db.session.get(ClassChangeProposal, proposal_id)
+    check("changed_fields reports room only",
+          proposal.changed_fields == {"room"}, repr(sorted(proposal.changed_fields)))
 
 # edit form shows the affected-member reminder too
 client.post("/logout")

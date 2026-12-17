@@ -866,6 +866,36 @@ tbody tr { transition: background .14s ease; }
   margin: 0 0 6px;
 }
 .arrangement.proposed .arrangement-label { color: #4a6426; }
+.field-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.field-list li {
+  margin: 0;
+  padding: 5px 9px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.field-list li.changed {
+  background: #fff4cc;
+  box-shadow: inset 3px 0 0 #e0a800;
+  font-weight: 600;
+}
+.field-list li.changed::after {
+  content: " changed";
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #9a6b00;
+  margin-left: 6px;
+}
+.changed-legend {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--pill);
+  background: #fff4cc;
+  box-shadow: inset 3px 0 0 #e0a800;
+  font-weight: 600;
+}
 .change-facts { display: grid; gap: 8px; margin: 12px 0; padding: 0; }
 .change-facts > div { display: grid; grid-template-columns: 160px 1fr; gap: 12px; align-items: baseline; }
 .change-facts dt { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }

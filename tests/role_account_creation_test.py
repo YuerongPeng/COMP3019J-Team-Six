@@ -46,7 +46,7 @@ with app.app_context():
 client = app.test_client()
 
 # staff signs in
-r = client.post("/login", data={"email": "staff@example.com", "password": "password"})
+r = client.post("/login", data={"email": "staff@example.com", "password": "password", "role": "staff"})
 check("staff login 303", r.status_code == 303, str(r.status_code))
 
 # 1. staff adds a new instructor record -------------------------------------
@@ -89,12 +89,12 @@ with app.app_context():
 
 # the new instructor can sign in
 client.post("/logout")
-r = client.post("/login", data={"email": "nina@example.com", "password": "temp12345"})
+r = client.post("/login", data={"email": "nina@example.com", "password": "temp12345", "role": "instructor"})
 check("new instructor can log in", r.status_code == 303, str(r.status_code))
 client.post("/logout")
 
 # 3. staff creates a new staff account --------------------------------------
-r = client.post("/login", data={"email": "staff@example.com", "password": "password"})
+r = client.post("/login", data={"email": "staff@example.com", "password": "password", "role": "staff"})
 r = client.get("/admin/staff")
 check("staff accounts page 200", r.status_code == 200, str(r.status_code))
 
@@ -109,7 +109,7 @@ with app.app_context():
           "role=%s" % (dana.role if dana else None))
 
 client.post("/logout")
-r = client.post("/login", data={"email": "dana@example.com", "password": "secret99"})
+r = client.post("/login", data={"email": "dana@example.com", "password": "secret99", "role": "staff"})
 check("new staff can log in", r.status_code == 303, str(r.status_code))
 
 # new staff can access staff-only pages

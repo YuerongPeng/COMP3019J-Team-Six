@@ -15,16 +15,25 @@
   <div class="arrangement-grid">
     <div class="arrangement current">
       <span class="arrangement-label">Current arrangement — still in effect</span>
-      <p>{{ p.session.class_type.name }} · {{ p.session.instructor.name }} · {{ p.session.room.name }}</p>
-      <p class="hint">{{ p.session.start.strftime("%a %d %b, %H:%M") }}–{{ p.session.end.strftime("%H:%M") }}</p>
+      <ul class="field-list">
+        <li>Class: {{ p.session.class_type.name }}</li>
+        <li>Coach: {{ p.session.instructor.name }}</li>
+        <li>Room: {{ p.session.room.name }}</li>
+        <li>Time: {{ p.session.start.strftime("%a %d %b, %H:%M") }}–{{ p.session.end.strftime("%H:%M") }}</li>
+      </ul>
     </div>
     <div class="arrangement proposed">
       <span class="arrangement-label">Proposed arrangement — only after you confirm</span>
-      <p>{{ p.class_type.name }} · {{ p.instructor.name }} · {{ p.room.name }}</p>
-      <p class="hint">{{ p.start.strftime("%a %d %b, %H:%M") }}–{{ p.end.strftime("%H:%M") }} · {{ p.capacity }} places</p>
+      <ul class="field-list">
+        <li {% if 'class_type' in p.changed_fields %}class="changed"{% endif %}>Class: {{ p.class_type.name }}</li>
+        <li {% if 'instructor' in p.changed_fields %}class="changed"{% endif %}>Coach: {{ p.instructor.name }}</li>
+        <li {% if 'room' in p.changed_fields %}class="changed"{% endif %}>Room: {{ p.room.name }}</li>
+        <li {% if 'time' in p.changed_fields %}class="changed"{% endif %}>Time: {{ p.start.strftime("%a %d %b, %H:%M") }}–{{ p.end.strftime("%H:%M") }}</li>
+        <li {% if 'capacity' in p.changed_fields %}class="changed"{% endif %}>Capacity: {{ p.capacity }} places</li>
+      </ul>
     </div>
   </div>
-  <p class="hint">The timetable and member bookings still show the current schedule until you accept.</p>
+  <p class="hint">The timetable and member bookings still show the current schedule until you accept. <span class="changed-legend">Highlighted</span> items are what would change.</p>
   <form method="post" action="{{ url_for('scheduling.respond_to_proposal', proposal_id=p.id, action='accept') }}" class="inline-form" data-once>
     <button>Accept change</button>
   </form>
