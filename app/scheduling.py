@@ -524,6 +524,17 @@ def class_new():
             _reject_past_start(class_row.start)
             validate_class(class_row)
             db.session.add(class_row)
+            db.session.flush()
+            # Tell the newly assigned instructor they have a new class, instead
+            # of leaving them to notice it only by refreshing their schedule.
+            if instructor.user_id is not None:
+                db.session.add(Notification(
+                    user_id=instructor.user_id,
+                    class_session_id=class_row.id,
+                    message="You have been assigned %s on %s." % (
+                        class_row.class_type.name,
+                        class_row.start.strftime("%a %d %b, %H:%M")),
+                ))
             db.session.commit()
             flash("Class created.")
             return redirect(url_for("access.timetable"), code=303)
