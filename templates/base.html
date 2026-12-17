@@ -38,7 +38,7 @@
         <a href="{{ url_for('membership.account') }}">My plan</a>
       {% endif %}
       <span class="who">{{ current_user.name }}</span>
-      <form method="post" action="{{ url_for('access.logout') }}"><button>Sign out</button></form>
+      <form method="post" action="{{ url_for('access.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Sign out</button></form>
     {% else %}
       <a href="{{ url_for('access.login') }}">Sign in</a>
       <a href="{{ url_for('membership.register_form') }}">Register</a>
@@ -46,8 +46,8 @@
   </nav>
 </header>
 <main id="main-content">
-  {% with messages = get_flashed_messages() %}
-    {% if messages %}<ul class="flash" role="status" aria-live="polite">{% for m in messages %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}<ul class="flash" role="status" aria-live="polite">{% for category, m in messages %}<li class="flash-{{ category }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
   {% endwith %}
   {% block content %}{% endblock %}
 </main>

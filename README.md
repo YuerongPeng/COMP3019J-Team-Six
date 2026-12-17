@@ -29,6 +29,7 @@ python -m venv .venv
 pip install -r requirements.txt
 
 flask --app run seed              # tables + starting rows
+flask --app run demo-data --date 2026-12-19  # repeatable presentation scenarios
 flask --app run run --debug       # http://127.0.0.1:5000
 ```
 
@@ -45,6 +46,12 @@ Seeded accounts, password `password`:
 
 The seed includes one class at 13 of 14 places, so the "two members, one place"
 demonstration has a target.
+
+For the Milestone 3 presentation, `demo-data` resets only rows marked as demo
+data. It adds future bookable and full classes, a ranked waitlist, an open offer,
+a time clash, a cancellable booking, a pending instructor proposal, a cover
+request, a member notification and a completed attendance class. Demo member
+accounts use the password `password`.
 
 ## Layout
 

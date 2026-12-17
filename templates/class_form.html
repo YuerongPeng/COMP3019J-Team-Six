@@ -19,6 +19,7 @@
 </div>
 {% endif %}
 <form method="post" class="narrow">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% if session %}
   <input type="hidden" name="base_class_type_id" value="{{ session.class_type_id }}">
   <input type="hidden" name="base_instructor_id" value="{{ session.instructor_id }}">

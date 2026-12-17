@@ -10,7 +10,7 @@
   </div>
   <div class="auth-panel">
 <h1>Register</h1>
-<form method="post" class="narrow">
+<form method="post" class="narrow"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label for="name">Name</label>
   <input id="name" name="name" type="text" required value="{{ name }}">
   <label for="email">Email</label>

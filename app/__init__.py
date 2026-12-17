@@ -8,13 +8,17 @@ Three blueprints match the three modules in the design report:
 """
 import os
 
+import click
+
 from flask import Flask, render_template
 from flask_login import LoginManager
+from flask_wtf.csrf import CSRFError, CSRFProtect
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import inspect, text
 
 db = SQLAlchemy()
 login_manager = LoginManager()
+csrf = CSRFProtect()
 
 
 def _ensure_booking_columns(app):
@@ -168,6 +172,7 @@ def create_app(config_object="config.Config"):
     os.makedirs(app.instance_path, exist_ok=True)
 
     db.init_app(app)
+    csrf.init_app(app)
     _ensure_booking_columns(app)
     _ensure_instructor_account(app)
     _ensure_class_type_description(app)
@@ -203,6 +208,11 @@ def create_app(config_object="config.Config"):
     def missing(_):
         return render_template("404.html"), 404
 
+    @app.errorhandler(CSRFError)
+    def csrf_failure(error):
+        """Explain rejected form submissions without exposing token details."""
+        return render_template("400_csrf.html", reason=error.description), 400
+
     @app.cli.command("seed")
     def seed_command():
         """Load the starting rows: plans, users, instructors, rooms, classes."""
@@ -211,5 +221,27 @@ def create_app(config_object="config.Config"):
             db.create_all()
             seed()
         print("seeded")
+
+    @app.cli.command("demo-data")
+    @click.option(
+        "--date",
+        "first_day",
+        type=click.DateTime(formats=["%Y-%m-%d"]),
+        required=True,
+        help="First future day used by the demonstration, for example 2026-12-19.",
+    )
+    def demo_data_command(first_day):
+        """Reset only the repeatable Milestone 3 demonstration rows."""
+        from .demo_data import load_demo_data
+        with app.app_context():
+            db.create_all()
+            result = load_demo_data(first_day.date())
+        print("Demo data ready from %s." % result["first_day"])
+        print("Password for every listed account: password")
+        print("Member: %s" % result["main_member"])
+        print("Offer member: %s" % result["offer_member"])
+        print("Staff: %s" % result["staff"])
+        print("Instructors: %s, %s" % (result["maya"], result["quinn"]))
+        print("Attendance URL: /classes/%s/attendance" % result["attendance_class_id"])
 
     return app

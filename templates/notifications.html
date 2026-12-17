@@ -3,7 +3,7 @@
 {% block content %}
 <h1>Notifications</h1>
 {% if notifications %}
-  <form class="mark-all" method="post" action="{{ url_for('access.mark_all_notifications_read') }}">
+  <form class="mark-all" method="post" action="{{ url_for('access.mark_all_notifications_read') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button type="submit" class="btn ghost">Mark all as read</button>
   </form>
   <ul class="notices">
@@ -11,8 +11,9 @@
       <li class="notice{{ '' if n.read else ' unread' }}">
         <p>{{ n.message }}</p>
         <span class="tag">{{ n.created_at.strftime("%a %d %b %Y, %H:%M") }}</span>
+        {% if n.session %}<a class="btn ghost" href="{{ url_for('access.class_detail', session_id=n.class_session_id) }}">View related class</a>{% endif %}
         {% if not n.read %}
-        <form method="post" action="{{ url_for('access.mark_notification_read', notification_id=n.id) }}">
+        <form method="post" action="{{ url_for('access.mark_notification_read', notification_id=n.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="btn ghost">Mark read</button>
         </form>
         {% endif %}

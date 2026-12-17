@@ -8,7 +8,7 @@
 </div></section>
 
 <aside class="admin-form-panel"><div class="admin-panel-intro"><span class="admin-panel-icon" aria-hidden="true">＋</span><span class="eyebrow">NEW TEAM MEMBER</span><h2>Create staff account</h2><p>Staff accounts have full management access. Only create accounts for current employees.</p></div>
-<form method="post" class="admin-form">
+<form method="post" class="admin-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label for="name">Name</label>
   <input id="name" name="name" type="text" required>
   <label for="email">Email</label>

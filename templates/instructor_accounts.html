@@ -15,7 +15,7 @@
 </section>
 
 <aside class="admin-form-panel"><div class="admin-panel-intro"><span class="admin-panel-icon" aria-hidden="true">＋</span><span class="eyebrow">SET UP ACCESS</span><h2>Add instructor</h2><p>Create the instructor profile first, then link it to a login account.</p></div>
-<form method="post" class="admin-form">
+<form method="post" class="admin-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <input type="hidden" name="action" value="add_instructor">
   <label for="instructor_name">Instructor name</label>
   <input id="instructor_name" name="instructor_name" type="text" required>
@@ -27,7 +27,7 @@
 
 <div class="form-divider"></div><h3 class="admin-subheading">Create and link a login</h3>
 {% if instructors|selectattr("user_id", "none")|list %}
-<form method="post" class="admin-form">
+<form method="post" class="admin-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <input type="hidden" name="action" value="link_account">
   <label for="instructor_id">Instructor</label>
   <select id="instructor_id" name="instructor_id" required>

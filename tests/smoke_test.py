@@ -30,6 +30,7 @@ class TestConfig:
     SQLALCHEMY_DATABASE_URI = "sqlite:///" + DB
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     TESTING = True
+    WTF_CSRF_ENABLED = False  # Route tests post directly; CSRF has its own test.
 
 
 app = create_app(TestConfig)
@@ -177,7 +178,6 @@ r = client.post("/admin/classes/%d/edit" % move_id,
 check("legal move accepted",
       r.status_code == 200 and "two classes" not in r.get_data(as_text=True).lower(),
       str(r.status_code))
-
 with app.app_context():
     proposal = ClassChangeProposal.query.filter_by(
         class_session_id=move_id, status="Pending").first()

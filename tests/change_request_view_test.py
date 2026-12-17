@@ -28,6 +28,7 @@ class TestConfig:
     SQLALCHEMY_DATABASE_URI = "sqlite:///" + DB
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     TESTING = True
+    WTF_CSRF_ENABLED = False  # Route test posts directly; CSRF has its own test.
 
 
 app = create_app(TestConfig)

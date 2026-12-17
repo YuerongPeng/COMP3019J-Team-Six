@@ -381,6 +381,13 @@ input:focus, select:focus, textarea:focus {
   font-size: 14px;
   font-weight: 500;
 }
+.flash li { padding: 10px 12px; border-radius: 8px; }
+.flash-success { color: #17613a; background: #e9f7ee; }
+.flash-warning, .flash-message { color: #76520b; background: #fff5da; }
+.flash-error, .flash-danger { color: #a12622; background: #fdebea; }
+.flash-success::before { content: "✓ "; font-weight: 800; }
+.flash-warning::before, .flash-message::before { content: "! "; font-weight: 800; }
+.flash-error::before, .flash-danger::before { content: "× "; font-weight: 800; }
 
 /* manage classes page */
 .manage-head {
