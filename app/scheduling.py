@@ -829,6 +829,21 @@ def respond_to_proposal(proposal_id, action):
                 if booking.status == "Offered":
                     booking.offered_at = restarted
         _notify_class_change(class_row, _class_change_notes(before, class_row))
+        # If the coach actually changed, tell the outgoing coach they no longer
+        # teach this class. Self-initiated cover is handled by the absence flow,
+        # but a staff-initiated reassignment would otherwise leave the old coach
+        # to discover it only by refreshing My classes.
+        if proposal.instructor_id != proposal.base_instructor_id:
+            previous = db.session.get(Instructor, proposal.base_instructor_id)
+            if previous is not None and previous.user_id is not None:
+                db.session.add(Notification(
+                    user_id=previous.user_id,
+                    class_session_id=class_row.id,
+                    message="%s on %s is no longer assigned to you. It was reassigned to %s." % (
+                        class_row.class_type.name,
+                        class_row.start.strftime("%a %d %b, %H:%M"),
+                        class_row.instructor.name),
+                ))
         proposal.status = "Accepted"
         proposal.decided_at = datetime.utcnow()
         for absence in InstructorAbsenceRequest.query.filter_by(
