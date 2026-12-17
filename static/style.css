@@ -159,7 +159,7 @@ h2 { font-size: 20px; margin: 36px 0 8px; }
   padding: 16px 8px 0;
 }
 .week-nav strong { font-size: 15px; }
-table.week { table-layout: fixed; }
+table.week { display: table; width: 100%; table-layout: fixed; }
 table.week col.when { width: 22%; }
 table.week col.class { width: 14%; }
 table.week col.who { width: 16%; }
@@ -337,6 +337,33 @@ input, select, textarea {
   color: var(--ink);
 }
 input[readonly] { background: #F1F1F1; color: var(--muted); }
+.date-field { position: relative; display: block; width: 100%; }
+.date-field input { width: 100%; color: transparent; caret-color: transparent; }
+.date-field input::-webkit-datetime-edit,
+.date-field input::-webkit-datetime-edit-fields-wrapper,
+.date-field input::-webkit-datetime-edit-text,
+.date-field input::-webkit-datetime-edit-year-field,
+.date-field input::-webkit-datetime-edit-month-field,
+.date-field input::-webkit-datetime-edit-day-field,
+.date-field input::-webkit-datetime-edit-hour-field,
+.date-field input::-webkit-datetime-edit-minute-field,
+.date-field input::-webkit-datetime-edit-ampm-field { color: transparent; }
+.date-field input::-webkit-calendar-picker-indicator { opacity: 1; cursor: pointer; }
+.date-face {
+  position: absolute;
+  left: 12px;
+  right: 36px;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 15px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.date-face.is-placeholder { color: var(--muted); }
 input:focus, select:focus, textarea:focus {
   outline: none;
   border-color: var(--accent);
@@ -749,9 +776,9 @@ input:focus, select:focus, textarea:focus { border-color: #86b64d; box-shadow: 0
 .account-footer-link { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 48px; padding: 20px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 .history-action { display: inline-block; padding: 4px 9px; border-radius: var(--pill); background: #eff3ea; color: #40573d; font-size: 11px; font-weight: 700; text-transform: capitalize; }
 
-table { min-width: 680px; }
-table { display: block; max-width: 100%; overflow-x: auto; }
 .table-scroll { overflow-x: auto; overscroll-behavior-inline: contain; }
+.week-scroll > table.week { min-width: 680px; }
+.table-scroll.wide-table > table { min-width: 680px; }
 th { padding-top: 13px; padding-bottom: 13px; }
 td { padding-top: 15px; padding-bottom: 15px; }
 tbody tr { transition: background .14s ease; }
@@ -826,6 +853,131 @@ tbody tr { transition: background .14s ease; }
   .history-row > .booking-status { grid-column: 2; justify-self: start; }
   .staff-person { flex-wrap: wrap; }
   .staff-person > .status-pill { margin-left: 50px; }
+}
+
+/* Timetable becomes cards once the content area can no longer hold a 680px table. */
+@media (max-width: 800px) {
+  .week-scroll { overflow-x: visible; }
+  .week-scroll > table.week { min-width: 0; }
+
+  table.week {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    table-layout: auto;
+  }
+  table.week colgroup,
+  table.week thead { display: none; }
+  table.week tbody { display: block; }
+
+  table.week tr.day-row {
+    display: block;
+    margin: 1.5rem 0 0.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  table.week tr.day-row:first-child { margin-top: 0.5rem; }
+  table.week tr.day-row th {
+    display: block;
+    width: 100%;
+    padding: 0 0 0.5rem;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-transform: none;
+    color: var(--ink);
+  }
+
+  table.week tr:not(.day-row) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px 14px;
+    padding: 1rem;
+    margin: 0 0 1rem;
+    background: var(--card);
+    border: 1px solid #D5DCD3;
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(20, 26, 22, 0.06);
+  }
+  table.week tr:not(.day-row):last-child { margin-bottom: 0; }
+
+  table.week td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.2rem;
+    font-size: 10px;
+    line-height: 1.2;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  table.week td:not([data-label])::before { content: none; display: none; }
+  table.week td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    font-size: 16px;
+    line-height: 1.4;
+    font-weight: 600;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  table.week td a {
+    font-weight: 700;
+    border-bottom-width: 1.5px;
+  }
+
+  table.week td[data-label="Places"] {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  table.week td[data-label="Places"]::before { margin: 0; }
+
+  table.week td.action {
+    grid-column: 1 / -1;
+    display: block;
+    margin-top: 0.15rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line);
+    text-align: left;
+    white-space: normal;
+  }
+  table.week td.action::before { margin-bottom: 0.4rem; }
+  table.week td.action:not(:has(*)) { display: none; }
+  table.week td.action form { display: block; }
+  table.week td.action button:not(.bang) {
+    min-width: 0;
+    width: 100%;
+    white-space: normal;
+  }
+  table.week td.action .choice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  table.week td.action .choice button:not(.bang) {
+    width: auto;
+    flex: 1 1 auto;
+  }
+
+  table.week tr.empty-week {
+    display: block;
+    padding: 0.25rem 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  table.week tr.empty-week td { display: block; width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

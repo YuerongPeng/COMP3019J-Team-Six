@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-GB">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -70,6 +70,30 @@ document.querySelectorAll("form[data-once]").forEach(function (form) {
       });
     }, 0);
   });
+});
+</script>
+<script>
+document.querySelectorAll(".date-field").forEach(function (field) {
+  var input = field.querySelector("input");
+  var face = field.querySelector(".date-face");
+  if (!input || !face) return;
+  function paint() {
+    var value = input.value;
+    if (!value) {
+      face.textContent = input.type === "datetime-local" ? "dd/mm/yyyy, hh:mm" : "dd/mm/yyyy";
+      face.classList.add("is-placeholder");
+      return;
+    }
+    face.classList.remove("is-placeholder");
+    var parts = value.split("T");
+    var date = parts[0].split("-");
+    var shown = date[2] + "/" + date[1] + "/" + date[0];
+    if (parts[1]) shown += ", " + parts[1].slice(0, 5);
+    face.textContent = shown;
+  }
+  input.addEventListener("input", paint);
+  input.addEventListener("change", paint);
+  paint();
 });
 </script>
 <script>

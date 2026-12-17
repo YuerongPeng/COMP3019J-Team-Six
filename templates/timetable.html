@@ -15,7 +15,10 @@
     <input type="hidden" name="week" value="{{ week_value }}">
     <div>
       <label for="date">Date</label>
-      <input id="date" name="date" type="date" value="{{ chosen_date }}">
+      <div class="date-field">
+        <input id="date" name="date" type="date" lang="en-GB" value="{{ chosen_date }}">
+        <span class="date-face" aria-hidden="true"></span>
+      </div>
     </div>
     <div>
       <label for="type">Class</label>
@@ -58,6 +61,7 @@
     <strong>Week of {{ week_label }}</strong>
     <a class="btn ghost" href="{{ next_url }}">Next week</a>
   </div>
+  <div class="table-scroll week-scroll">
   <table class="week">
     <colgroup>
       <col class="when">
@@ -75,12 +79,12 @@
       <tr class="day-row"><th colspan="6">{{ day.label }}</th></tr>
       {% for s in day.sessions %}
       <tr>
-        <td>{{ s.start.strftime("%a %d %b, %H:%M") }}</td>
-        <td><a href="{{ url_for('access.class_detail', session_id=s.id) }}">{{ s.class_type.name }}</a></td>
-        <td>{{ s.instructor.name }}</td>
-        <td>{{ s.room.name }}</td>
-        <td><span class="chip{{ ' full' if s.places_left == 0 }}">{{ s.places_left }} / {{ s.capacity }}</span></td>
-        <td class="action">
+        <td data-label="When">{{ s.start.strftime("%a %d %b, %H:%M") }}</td>
+        <td data-label="Class"><a href="{{ url_for('access.class_detail', session_id=s.id) }}">{{ s.class_type.name }}</a></td>
+        <td data-label="Instructor">{{ s.instructor.name }}</td>
+        <td data-label="Room">{{ s.room.name }}</td>
+        <td data-label="Places"><span class="chip{{ ' full' if s.places_left == 0 }}">{{ s.places_left }} / {{ s.capacity }}</span></td>
+        <td class="action" data-label="Booking">
           {% if current_user.is_authenticated and current_user.role == 'member' %}
             {% with block=blocks.get(s.id), session_id=s.id %}
             {% include "_book_control.html" %}
@@ -92,9 +96,10 @@
       </tr>
       {% endfor %}
     {% else %}
-      <tr><td colspan="6" class="hint">No classes in this week.</td></tr>
+      <tr class="empty-week"><td colspan="6" class="hint">No classes in this week.</td></tr>
     {% endfor %}
     </tbody>
   </table>
+  </div>
 </div>
 {% endblock %}
