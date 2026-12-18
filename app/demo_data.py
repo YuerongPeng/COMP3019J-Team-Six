@@ -253,24 +253,6 @@ def load_demo_data(first_day):
     _booking(people["filler2"], cards["filler2"], ended_class, status="Attended")
     _booking(people["filler3"], cards["filler3"], ended_class, status="No-show")
 
-    proposal = ClassChangeProposal(
-        class_session_id=approval_class.id,
-        submitted_by_user_id=staff.id,
-        target_instructor_id=quinn.id,
-        class_type_id=yoga.id,
-        instructor_id=quinn.id,
-        room_id=studio1.id,
-        start=_at(second_day, 15),
-        end=_at(second_day, 16),
-        capacity=10,
-        base_instructor_id=approval_class.instructor_id,
-        base_room_id=approval_class.room_id,
-        base_start=approval_class.start,
-        base_end=approval_class.end,
-        status="Pending",
-    )
-    db.session.add(proposal)
-
     db.session.add(InstructorAbsenceRequest(
         class_session_id=absence_class.id,
         instructor_id=maya.id,
