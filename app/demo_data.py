@@ -135,10 +135,19 @@ def _clear_previous_demo():
     db.session.flush()
 
 
-def load_demo_data(first_day):
-    """Build a complete and repeatable demonstration starting on ``first_day``."""
+def load_demo_data(first_day=None):
+    """Build a complete and repeatable demonstration.
+
+    ``first_day`` is where the three showcase days (open/full/queue/offer etc.)
+    sit, then a full month of ordinary classes is back-filled after it so the
+    timetable stays populated no matter when the marker runs it. When
+    ``first_day`` is omitted the whole set starts today, so the data is always
+    in the future. Pass an explicit date only to pin a recorded demo.
+    """
     if isinstance(first_day, str):
         first_day = date.fromisoformat(first_day)
+    if first_day is None:
+        first_day = date.today()
 
     _clear_previous_demo()
 
@@ -222,6 +231,28 @@ def load_demo_data(first_day):
     ended_class = _session(yoga, maya, studio2,
                            _at(ended_day, 8), _at(ended_day, 9), 6)
 
+    # A full month of ordinary classes back-filled after the showcase days, so
+    # the timetable stays populated no matter when the marker runs the command.
+    # These are plain capacity-6 classes with no bookings; they exist only to
+    # keep every day of the coming month bookable. Times are fixed per weekday
+    # and instructors/rooms/steps rotate, so no two classes share a slot.
+    rotated = [
+        (yoga, maya, studio2, 9, 10),
+        (pilates, maya, studio2, 11, 12),
+        (cycling, quinn, studio1, 12, 13),
+        (strength, rob, hall, 18, 19),
+    ]
+    extra_count = 0
+    for offset in range(3, 31):
+        day = first_day + timedelta(days=offset)
+        # Every future day also carries ordinary classes, on top of any that are
+        # part of the showcase scenario on that day.
+        for index, (ctype, instructor, room, start_hour, end_hour) in enumerate(rotated):
+            step = (offset + index) % 4
+            _session(ctype, instructor, room,
+                     _at(day, start_hour + step), _at(day, end_hour + step), 6)
+            extra_count += 1
+
     # Open class: visible capacity and a clean Book action for the main member.
     _booking(people["filler1"], cards["filler1"], open_class)
     _booking(people["filler2"], cards["filler2"], open_class)
@@ -273,7 +304,7 @@ def load_demo_data(first_day):
     db.session.commit()
     return {
         "first_day": first_day,
-        "sessions": 12,
+        "sessions": 12 + extra_count,
         "main_member": people["member"].email,
         "offer_member": people["offer"].email,
         "staff": staff.email,

@@ -1,15 +1,21 @@
-# Milestone 3 demonstration data
+# Demonstration data
 
-The current presentation dataset starts on **19 December 2026**, so every main
-class is still in the future during the presentation on 18 December.
+The demonstration dataset is self-dating: run `demo-data` without `--date` and
+it starts today and back-fills a full month of ordinary classes, so every class
+is in the future no matter when the marker runs it. Reset the same scenarios at
+any time:
 
-Reset the same scenarios at any time:
+```powershell
+.\.venv\Scripts\python.exe -m flask --app run demo-data
+```
+
+To pin a specific recorded day instead, pass it explicitly:
 
 ```powershell
 .\.venv\Scripts\python.exe -m flask --app run demo-data --date 2026-12-19
 ```
 
-This command removes and recreates only the rows marked as demonstration data.
+The command removes and recreates only the rows marked as demonstration data.
 It does not delete normal project users or classes.
 
 ## Accounts
@@ -31,14 +37,14 @@ Every account below uses the password `password`.
 
 1. Sign in as `demo.member@example.com` and open **My plan**. The member has an
    active Monthly unlimited plan.
-2. Open **Timetable**. The 19 December 10:00 Yoga class has open places and can
-   be booked. The 14:30 Strength class shows a time clash with the member’s
+2. Open **Timetable**. The first-day 10:00 Yoga class has open places and can
+   be booked. The 14:30 Strength class shows a time clash with the member's
    existing Pilates booking.
 3. Open **My bookings**. The member already has bookings and is position 2 on a
    full-class waitlist. After booking the open Yoga class, the new card appears
    here too.
 4. Sign in as `staff@example.com`, open **Manage classes**, and edit the
-   20 December 14:00 Yoga class. Change the instructor to Quinn He, the room to
+   second-day 14:00 Yoga class. Change the instructor to Quinn He, the room to
    Studio 1, and the time to 15:00-16:00. Saving creates a pending proposal;
    it does not overwrite the live class.
 5. Open **Change requests** to compare the original and proposed arrangements.
@@ -59,7 +65,7 @@ Every account below uses the password `password`.
 - The command prints a direct attendance URL for a completed class. Use the URL
   printed by your own run; open it as Maya to mark Booked, Attended and No-show
   rows.
-- Cancelling the main member’s 20 December Strength booking returns the place
+- Cancelling the main member's second-day Strength booking returns the place
   immediately and demonstrates the cancellation workflow without entering the
   two-hour cut-off.
 

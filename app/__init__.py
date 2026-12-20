@@ -227,15 +227,16 @@ def create_app(config_object="config.Config"):
         "--date",
         "first_day",
         type=click.DateTime(formats=["%Y-%m-%d"]),
-        required=True,
-        help="First future day used by the demonstration, for example 2026-12-19.",
+        required=False,
+        default=None,
+        help="Optional start day; when omitted the month of demo classes starts today.",
     )
     def demo_data_command(first_day):
-        """Reset only the repeatable Milestone 3 demonstration rows."""
+        """Reset the repeatable demonstration rows across a full month."""
         from .demo_data import load_demo_data
         with app.app_context():
             db.create_all()
-            result = load_demo_data(first_day.date())
+            result = load_demo_data(first_day.date() if first_day else None)
         print("Demo data ready from %s." % result["first_day"])
         print("Password for every listed account: password")
         print("Member: %s" % result["main_member"])
