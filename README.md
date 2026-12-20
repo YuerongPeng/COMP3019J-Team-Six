@@ -53,10 +53,10 @@ demonstration has a target.
 
 `demo-data` resets only rows marked as demo data. It adds future bookable and
 full classes, a ranked waitlist, an open offer, a time clash, a cancellable
-booking, a pending instructor proposal, a cover request, a member notification
-and a completed attendance class, then back-fills a full month of ordinary
-classes so the timetable stays populated whenever the command is run. Demo
-member accounts use the password `password`.
+booking, a pending instructor absence request, a member notification and a
+completed attendance class. A pending schedule-change proposal is created when
+staff edits a class; it is not pre-seeded. The command also back-fills a full
+month of ordinary classes so the timetable stays populated.
 
 ## Layout
 
