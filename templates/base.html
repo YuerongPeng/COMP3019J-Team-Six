@@ -45,6 +45,7 @@
     {% endif %}
   </nav>
 </header>
+<p id="offline-banner" class="offline-banner" role="status" hidden>You are offline. This page is still open, but booking, saving and other pages cannot be reached until the connection returns.</p>
 <main id="main-content">
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}<ul class="flash" role="status" aria-live="polite">{% for category, m in messages %}<li class="flash-{{ category }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
@@ -53,6 +54,35 @@
 </main>
 <footer class="foot"><span class="footer-mark" aria-hidden="true">N</span><span>Northbank Fitness Centre</span><span class="footer-divider">·</span><span>Team Six</span></footer>
 <script src="{{ url_for('static', filename='reveal.js') }}"></script>
+<script>
+(function () {
+  var banner = document.getElementById("offline-banner");
+  function disconnected() {
+    return navigator.onLine === false;
+  }
+  function paint() {
+    if (banner) banner.hidden = !disconnected();
+  }
+  paint();
+  window.addEventListener("offline", paint);
+  window.addEventListener("online", paint);
+  document.addEventListener("submit", function (event) {
+    if (!disconnected()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    paint();
+  }, true);
+  document.addEventListener("click", function (event) {
+    if (!disconnected()) return;
+    var link = event.target.closest ? event.target.closest("a[href]") : null;
+    if (!link) return;
+    if ((link.getAttribute("href") || "").charAt(0) === "#") return;
+    event.preventDefault();
+    event.stopPropagation();
+    paint();
+  }, true);
+})();
+</script>
 <script>
 document.querySelectorAll("form[data-once]").forEach(function (form) {
   form.addEventListener("submit", function (event) {
