@@ -102,4 +102,33 @@
   </table>
   </div>
 </div>
+<script id="timetable-fingerprint" data-value="{{ fingerprint }}" data-url="{{ url_for('access.timetable_version') }}"></script>
+<script>
+(function () {
+  "use strict";
+  // Auto-refresh: when another user changes the timetable (staff edits, a coach
+  // accepts a reassignment, a booking settles), the fingerprint moves and this
+  // page reloads itself so viewers always see the latest schedule.
+  var holder = document.getElementById("timetable-fingerprint");
+  if (!holder) { return; }
+  var known = holder.getAttribute("data-value");
+  var url = holder.getAttribute("data-url");
+  var reloading = false;
+
+  function poll() {
+    if (document.hidden || reloading) { return; }
+    fetch(url, { method: "GET", credentials: "same-origin" })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        if (data && data.fingerprint && data.fingerprint !== known) {
+          reloading = true;
+          location.reload();
+        }
+      })
+      .catch(function () { /* offline or server busy; try again next tick */ });
+  }
+
+  setInterval(poll, 20000);
+})();
+</script>
 {% endblock %}

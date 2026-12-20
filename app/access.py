@@ -4,6 +4,7 @@
 Role checks before any booking or admin action, and every rendered page built from
 the latest query - including places left and the refusal messages.
 """
+import hashlib
 from datetime import datetime, timedelta
 from functools import wraps
 
@@ -47,6 +48,35 @@ def active_membership(user_id):
 @bp.get("/")
 def index():
     return redirect(url_for("access.timetable"))
+
+
+def _timetable_fingerprint():
+    """A digest of every upcoming/visible class row.
+
+    Any change that would alter the timetable (a different instructor, room,
+    time, class type, capacity, status, or a class added/removed) produces a
+    different digest. The timetable page polls this and reloads when it moves,
+    so viewers see changes without refreshing by hand.
+    """
+    rows = (ClassSession.query
+            .order_by(ClassSession.id)
+            .all())
+    digest = hashlib.sha1()
+    for row in rows:
+        digest.update((
+            "%d|%d|%d|%d|%s|%s|%d|%s;"
+            % (row.id, row.class_type_id, row.instructor_id, row.room_id,
+               row.start.isoformat(), row.end.isoformat(),
+               row.capacity, row.status)
+        ).encode("utf-8"))
+    return digest.hexdigest()
+
+
+@bp.get("/timetable/version")
+def timetable_version():
+    """Lightweight poll target: changes value only when the timetable changes."""
+    from flask import jsonify
+    return jsonify({"fingerprint": _timetable_fingerprint()})
 
 
 SLOT_CHOICES = (
@@ -132,6 +162,7 @@ def timetable():
         next_url=url_for("access.timetable", **_timetable_args(
             filters, week_start + timedelta(days=7))),
         week_value=week_start.strftime("%Y-%m-%d"),
+        fingerprint=_timetable_fingerprint(),
     )
 
 
