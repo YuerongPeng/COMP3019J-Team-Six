@@ -61,6 +61,18 @@ class PlanChange(db.Model):
     plan = db.relationship("MembershipPlan")
 
 
+class MembershipAction(db.Model):
+    """Idempotency record for one submitted membership action."""
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    token = db.Column(db.String(100), nullable=False)
+    action = db.Column(db.String(12), nullable=False)  # renew | switch | open
+    plan_id = db.Column(db.Integer, db.ForeignKey("membership_plan.id"))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    __table_args__ = (db.UniqueConstraint("user_id", "token", name="uq_membership_action_user_token"),)
+
+
 class Membership(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)

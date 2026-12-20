@@ -6,6 +6,7 @@ current plan, and switching to another plan. The booking/refusal logic (why a
 button is disabled) lives in ``booking.book_block`` / ``booking.cancel_block``.
 """
 from datetime import date, timedelta
+import secrets
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user
@@ -14,7 +15,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import db
 from .booking import lock_member_schedule
-from .models import Membership, MembershipPlan, PlanChange, User
+from .models import Membership, MembershipAction, MembershipPlan, PlanChange, User
 
 bp = Blueprint("membership", __name__)
 
@@ -120,7 +121,24 @@ def account():
                    [m.id for m in current_user.memberships]))
                .order_by(PlanChange.at.desc())
                .all())
-    return render_template("account.html", card=card, plans=plans, history=history)
+    return render_template("account.html", card=card, plans=plans, history=history,
+                           action_token=secrets.token_urlsafe(32))
+
+
+def _claim_action_token(token, action, plan_id=None):
+    """Record a form token in the same transaction as its membership change."""
+    token = (token or "").strip()
+    if not 32 <= len(token) <= 100:
+        flash("This form is out of date. Refresh the page and try again.", "warning")
+        return False
+    existing = MembershipAction.query.filter_by(
+        user_id=current_user.id, token=token).first()
+    if existing is not None:
+        flash("This action was already received. No duplicate membership change was made.", "warning")
+        return False
+    db.session.add(MembershipAction(user_id=current_user.id, token=token,
+                                    action=action, plan_id=plan_id))
+    return True
 
 
 @bp.post("/account/renew")
@@ -129,6 +147,9 @@ def renew():
     if current_user.role != "member":
         abort(403)
     lock_member_schedule(current_user.id)
+    if not _claim_action_token(request.form.get("action_token"), "renew"):
+        db.session.rollback()
+        return redirect(url_for("membership.account"), code=303)
     card = active_card(current_user.id, locking=True)
     if card is None:
         flash("You have no active plan yet. Subscribe first.")
@@ -142,6 +163,7 @@ def switch_plan():
     if current_user.role != "member":
         abort(403)
     lock_member_schedule(current_user.id)
+    token = request.form.get("action_token")
     plan_id = request.form.get("plan_id", type=int)
     plan = db.session.get(MembershipPlan, plan_id) if plan_id else None
     if plan is None:
@@ -149,9 +171,15 @@ def switch_plan():
         return redirect(url_for("membership.account"), code=303)
     card = active_card(current_user.id, locking=True)
     if card is None:
+        if not _claim_action_token(token, "open", plan.id):
+            db.session.rollback()
+            return redirect(url_for("membership.account"), code=303)
         return _open_new_membership(plan, None)
     if plan.id == card.plan_id:
         flash("That is already your current plan.")
+        return redirect(url_for("membership.account"), code=303)
+    if not _claim_action_token(token, "switch", plan.id):
+        db.session.rollback()
         return redirect(url_for("membership.account"), code=303)
     return _renew_or_switch(card, plan)
 

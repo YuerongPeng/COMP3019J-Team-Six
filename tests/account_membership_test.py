@@ -11,6 +11,7 @@
 Run from the project root:  python tests/account_membership_test.py
 """
 import os
+import re
 import sys
 from datetime import date, timedelta
 
@@ -107,7 +108,9 @@ with app.app_context():
     db.session.commit()
     card_id = card.id
 
-r = client.post("/account/renew", follow_redirects=True)
+account_body = client.get("/account").get_data(as_text=True)
+renew_token = re.search(r'name="action_token" value="([^"]+)"', account_body).group(1)
+r = client.post("/account/renew", data={"action_token": renew_token}, follow_redirects=True)
 check("renew flashes success", "Renewed" in r.get_data(as_text=True), "")
 
 with app.app_context():
@@ -135,7 +138,11 @@ with app.app_context():
     unlimited = MembershipPlan.query.filter_by(name="Monthly unlimited").first()
     unlimited_id = unlimited.id
 
-r = client.post("/account/switch", data={"plan_id": str(unlimited_id)},
+r = client.post("/account/switch", data={
+                    "plan_id": str(unlimited_id),
+                    "action_token": re.search(
+                        r'name="action_token" value="([^"]+)"',
+                        client.get("/account").get_data(as_text=True)).group(1)},
                 follow_redirects=True)
 check("switch flashes success", "Switched" in r.get_data(as_text=True), "")
 

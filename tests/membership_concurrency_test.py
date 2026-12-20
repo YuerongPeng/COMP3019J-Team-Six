@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Concurrent membership actions must preserve every paid renewal."""
 import os
+import re
 import sys
 import threading
 from datetime import date, datetime, timedelta
@@ -42,13 +43,19 @@ with app.app_context():
 
 barrier = threading.Barrier(2)
 results = []
+token_client = app.test_client()
+token_client.post("/login", data={"email": "mei@example.com", "password": "password", "role": "member"})
+renew_token = re.search(
+    r'name="action_token" value="([^"]+)"',
+    token_client.get("/account").get_data(as_text=True)).group(1)
 
 
 def renew_same_card():
     client = app.test_client()
     client.post("/login", data={"email": "mei@example.com", "password": "password", "role": "member"})
     barrier.wait()
-    response = client.post("/account/renew", follow_redirects=True)
+    response = client.post("/account/renew", data={"action_token": renew_token},
+                           follow_redirects=True)
     results.append((response.status_code, response.get_data(as_text=True).lower()))
 
 
@@ -63,14 +70,33 @@ with app.app_context():
     changes = PlanChange.query.filter_by(
         membership_id=card_id, kind="renew").all()
     from datetime import timedelta
-    expected_end = original_end + timedelta(days=duration * 2)
+    expected_end = original_end + timedelta(days=duration)
     print("responses:", [status for status, _ in results])
     print("end:", card.end, "expected:", expected_end)
     print("renew rows:", len(changes))
     assert all(status == 200 for status, _ in results)
     assert card.end == expected_end
-    assert len(changes) == 2
-    print("PASS: two concurrent renewals extended the card twice")
+    assert len(changes) == 1
+    print("PASS: duplicate concurrent renewal was applied once")
+
+# A newly rendered form has a new token, so deliberate later renewals still work.
+with app.test_client() as client:
+    client.post("/login", data={"email": "mei@example.com", "password": "password", "role": "member"})
+    for _ in range(2):
+        token = re.search(
+            r'name="action_token" value="([^"]+)"',
+            client.get("/account").get_data(as_text=True)).group(1)
+        response = client.post("/account/renew", data={"action_token": token},
+                               follow_redirects=True)
+        assert response.status_code == 200
+
+with app.app_context():
+    card = db.session.get(Membership, card_id)
+    changes = PlanChange.query.filter_by(membership_id=card_id, kind="renew").all()
+    expected_end = original_end + timedelta(days=duration * 3)
+    assert card.end == expected_end
+    assert len(changes) == 3
+    print("PASS: separate intentional renewal forms each apply once")
 
 # Two different switches submitted together must still leave one active card.
 with app.app_context():
@@ -87,8 +113,12 @@ switch_results = []
 def switch_plan(plan_id):
     client = app.test_client()
     client.post("/login", data={"email": "mei@example.com", "password": "password", "role": "member"})
+    token = re.search(
+        r'name="action_token" value="([^"]+)"',
+        client.get("/account").get_data(as_text=True)).group(1)
     barrier.wait()
-    response = client.post("/account/switch", data={"plan_id": str(plan_id)},
+    response = client.post("/account/switch", data={"plan_id": str(plan_id),
+                                                   "action_token": token},
                            follow_redirects=True)
     switch_results.append(response.status_code)
 

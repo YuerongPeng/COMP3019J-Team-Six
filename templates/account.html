@@ -23,7 +23,7 @@
         {% if card.credits_exhausted %}<em class="status-pill status-danger">No classes left</em>{% endif %}</div>
     </div>
     <div class="membership-actions">
-      <form method="post" action="{{ url_for('membership.renew') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <form method="post" data-once action="{{ url_for('membership.renew') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action_token" value="{{ action_token }}">
         <button>Renew current plan</button>
       </form>
       <p>Renewal extends this card and refills its classes to the plan limit.</p>
@@ -53,7 +53,7 @@
       {% if card and card.plan_id == p.id %}
         <button class="plan-button" type="button" disabled>Current plan</button>
       {% else %}
-        <form method="post" action="{{ url_for('membership.switch_plan') }}"{% if card %} onsubmit="return confirm('Switching replaces your current card. Any unused classes on it will be forfeited. Continue?')"{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <form method="post" data-once action="{{ url_for('membership.switch_plan') }}"{% if card %} onsubmit="return confirm('Switching replaces your current card. Any unused classes on it will be forfeited. Continue?')"{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action_token" value="{{ action_token }}">
           <input type="hidden" name="plan_id" value="{{ p.id }}">
           <button class="plan-button">{{ "Switch to this plan" if card else "Choose this plan" }}</button>
         </form>
