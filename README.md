@@ -5,9 +5,9 @@ and membership plans for Northbank Fitness Centre.
 
 | Member | Student number |
 |---|---|
-| Yilong Ma | 24372302 |
-| Yuerong Peng | 24372318 |
-| Yanzhen Yang | 24372321 |
+| Yilong Ma | 24107732 |
+| Yuerong Peng | 24107748 |
+| Yanzhen Yang | 24107751 |
 
 ## Roles
 
